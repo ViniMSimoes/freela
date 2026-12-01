@@ -5,302 +5,272 @@ import matplotlib.patches as patches
 
 OUTPUT_DIR = r"C:\Users\06165\Desktop\FreeLA\docs\img"
 
+def desenhar_tabela(ax, x, y, w, h, nome, cols):
+    rect = patches.FancyBboxPatch(
+        (x, y), w, h,
+        boxstyle="round,pad=0.04,rounding_size=0.08",
+        facecolor='#FFFFFF', edgecolor='#111827', linewidth=1.3
+    )
+    ax.add_patch(rect)
+
+    header_h = 0.44
+    header_rect = patches.FancyBboxPatch(
+        (x, y + h - header_h), w, header_h,
+        boxstyle="round,pad=0.04,rounding_size=0.08",
+        facecolor='#F3F4F6', edgecolor='#111827', linewidth=1.1
+    )
+    ax.add_patch(header_rect)
+    ax.text(x + w / 2, y + h - header_h / 2, nome, color='#111827',
+            fontsize=9.5, fontweight='bold', ha='center', va='center', fontfamily='sans-serif')
+
+    n = len(cols)
+    avail_h = h - header_h - 0.14
+    step = avail_h / max(n, 1)
+    cur_y = y + h - header_h - step * 0.55
+
+    for key_type, col_name, col_type in cols:
+        if key_type == 'PK':
+            ax.text(x + 0.14, cur_y, 'PK', color='#92400E', fontsize=7, fontweight='bold', va='center')
+        elif key_type == 'FK':
+            ax.text(x + 0.14, cur_y, 'FK', color='#1D4ED8', fontsize=7, fontweight='bold', va='center')
+        elif key_type == 'UK':
+            ax.text(x + 0.14, cur_y, 'UK', color='#047857', fontsize=7, fontweight='bold', va='center')
+        else:
+            ax.text(x + 0.18, cur_y, '·', color='#6B7280', fontsize=9, va='center')
+
+        ax.text(x + 0.52, cur_y, col_name, color='#111827', fontsize=7.6, fontweight='bold', va='center')
+        ax.text(x + w - 0.12, cur_y, col_type, color='#4B5563', fontsize=7.0, ha='right', va='center')
+        cur_y -= step
+
+
 def gerar_diagrama_der():
-    fig, ax = plt.subplots(figsize=(16, 11), dpi=200)
-    fig.patch.set_facecolor('#0B0F19')
-    ax.set_facecolor('#0B0F19')
-    ax.set_xlim(0, 16)
-    ax.set_ylim(0, 11)
+    fig, ax = plt.subplots(figsize=(17, 12.5), dpi=200)
+    fig.patch.set_facecolor('#FFFFFF')
+    ax.set_facecolor('#FFFFFF')
+    ax.set_xlim(0, 17)
+    ax.set_ylim(0, 12.5)
     ax.axis('off')
 
-    # Título do DER
-    ax.text(8, 10.4, 'FreeLA — Diagrama de Entidade-Relacionamento (DER Relacional)', 
-            fontsize=18, fontweight='bold', color='#FFFFFF', ha='center', va='center', fontfamily='sans-serif')
-    ax.text(8, 9.9, 'Modelo Lógico em 3FN • SQLite com PRAGMA foreign_keys = ON • Suporte a Custódia Escrow', 
-            fontsize=11, color='#94A3B8', ha='center', va='center')
+    ax.text(8.5, 12.05, 'FreeLA — Diagrama Entidade-Relacionamento Lógico (DER em 3FN)',
+            fontsize=15.5, fontweight='bold', color='#111827', ha='center', va='center')
+    ax.text(8.5, 11.65, 'Alinhado integralmente a src/database/schema.sql (8 tabelas • SQLite 3 nativo • PRAGMA foreign_keys = ON)',
+            fontsize=9.8, color='#4B5563', ha='center', va='center')
 
-    # Caixas das Tabelas
     tabelas = [
-        {
-            'nome': 'USUARIOS',
-            'pos': (0.8, 4.8),
-            'w': 4.2,
-            'h': 4.3,
-            'header_color': '#1E293B',
-            'border_color': '#38BDF8',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('', 'nome', 'VARCHAR(100) NOT NULL'),
-                ('', 'email', 'VARCHAR(100) UNIQUE'),
-                ('', 'papel', "CHECK ('CLIENTE','PRESTADOR','ADMIN')"),
-                ('', 'telefone', 'VARCHAR(20) NOT NULL'),
-                ('', 'especialidade', 'VARCHAR(50) NULL'),
-                ('', 'reputacao', 'DECIMAL(2,1) DEFAULT 5.0'),
-                ('', 'saldo_disponivel', 'INTEGER NOT NULL DEFAULT 0'),
-                ('', 'saldo_custodia', 'INTEGER NOT NULL DEFAULT 0'),
-                ('', 'verificado', 'INTEGER DEFAULT 0'),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        },
-        {
-            'nome': 'ORDENS_SERVICO',
-            'pos': (5.9, 4.2),
-            'w': 4.4,
-            'h': 4.9,
-            'header_color': '#1E293B',
-            'border_color': '#3B82F6',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('FK', 'cliente_id', 'INTEGER -> usuarios(id)'),
-                ('FK', 'prestador_id', 'INTEGER NULL -> usuarios(id)'),
-                ('', 'categoria', 'VARCHAR(50) NOT NULL'),
-                ('', 'titulo', 'VARCHAR(150) NOT NULL'),
-                ('', 'descricao', 'TEXT NOT NULL'),
-                ('', 'cep', 'VARCHAR(9) NOT NULL'),
-                ('', 'endereco', 'VARCHAR(200) NOT NULL'),
-                ('', 'urgencia', "CHECK ('BAIXA','MEDIA','ALTA','EMERG')"),
-                ('', 'status', 'VARCHAR(25) NOT NULL'),
-                ('', 'valor_mao_obra', 'INTEGER DEFAULT 0'),
-                ('', 'taxa_plataforma', 'INTEGER DEFAULT 0'),
-                ('', 'valor_total', 'INTEGER DEFAULT 0'),
-                ('', 'metodo_pagamento', 'VARCHAR(20) NULL'),
-                ('', 'foto_avaria', 'TEXT NULL'),
-                ('', 'foto_conclusao', 'TEXT NULL'),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP'),
-                ('', 'atualizado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        },
-        {
-            'nome': 'PROPOSTAS',
-            'pos': (11.1, 6.2),
-            'w': 4.2,
-            'h': 2.9,
-            'header_color': '#1E293B',
-            'border_color': '#A855F7',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('FK', 'ordem_id', 'INTEGER -> ordens_servico(id)'),
-                ('FK', 'prestador_id', 'INTEGER -> usuarios(id)'),
-                ('', 'valor', 'INTEGER NOT NULL'),
-                ('', 'prazo_estimado', 'VARCHAR(50) NOT NULL'),
-                ('', 'mensagem', 'TEXT NULL'),
-                ('', 'status', "CHECK ('PENDENTE','ACEITA','RECUSADA')"),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        },
-        {
-            'nome': 'TRANSACOES_CUSTODIA',
-            'pos': (11.1, 2.5),
-            'w': 4.2,
-            'h': 2.9,
-            'header_color': '#1E293B',
-            'border_color': '#10B981',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('FK', 'ordem_id', 'INTEGER -> ordens_servico(id)'),
-                ('', 'valor', 'INTEGER NOT NULL'),
-                ('', 'tipo', "CHECK ('BLOQUEIO_ESCROW','LIBERACAO_REPASSE','ESTORNO_DISPUTA')"),
-                ('', 'status', "CHECK ('CONFIRMADO','EM_ANALISE','ESTORNADO')"),
-                ('', 'detalhes', 'TEXT NULL'),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        },
-        {
-            'nome': 'AVALIACOES (1:N Mútua)',
-            'pos': (0.8, 0.6),
-            'w': 4.2,
-            'h': 2.8,
-            'header_color': '#1E293B',
-            'border_color': '#F59E0B',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('FK', 'ordem_id', 'INTEGER -> ordens_servico(id)'),
-                ('FK', 'avaliador_id', 'INTEGER -> usuarios(id)'),
-                ('FK', 'avaliado_id', 'INTEGER -> usuarios(id)'),
-                ('', 'nota', 'INTEGER CHECK (nota BETWEEN 1 AND 5)'),
-                ('', 'comentario', 'TEXT NULL'),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        },
-        {
-            'nome': 'NOTIFICACOES_LOG',
-            'pos': (5.9, 0.6),
-            'w': 4.4,
-            'h': 2.8,
-            'header_color': '#1E293B',
-            'border_color': '#EC4899',
-            'cols': [
-                ('PK', 'id', 'INTEGER PRIMARY KEY'),
-                ('FK', 'usuario_id', 'INTEGER NULL -> usuarios(id)'),
-                ('', 'canal', "CHECK ('WHATSAPP','EMAIL')"),
-                ('', 'destinatario', 'VARCHAR(100) NOT NULL'),
-                ('', 'assunto', 'VARCHAR(150) NULL'),
-                ('', 'mensagem', 'TEXT NOT NULL'),
-                ('', 'status', "VARCHAR(20) DEFAULT 'ENVIADO'"),
-                ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
-            ]
-        }
+        (0.5, 6.2, 4.9, 4.95, 'USUARIOS', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('', 'nome', 'TEXT NOT NULL'),
+            ('UK', 'email', 'TEXT UNIQUE NOT NULL'),
+            ('', 'papel', "TEXT CHECK ('CLIENTE','PRESTADOR','ADMIN')"),
+            ('', 'telefone', 'TEXT'),
+            ('', 'especialidade', 'TEXT'),
+            ('', 'reputacao', 'REAL DEFAULT 5.0'),
+            ('', 'saldo_disponivel', 'REAL DEFAULT 0.0'),
+            ('', 'saldo_custodia', 'REAL DEFAULT 0.0'),
+            ('', 'verificado', 'INTEGER DEFAULT 0'),
+            ('', 'senha_hash', 'TEXT (scrypt + salt)'),
+            ('', 'documento_url', 'TEXT'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (6.1, 5.55, 5.1, 5.6, 'ORDENS_SERVICO', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'cliente_id', 'INTEGER NOT NULL -> usuarios(id)'),
+            ('FK', 'prestador_id', 'INTEGER NULL -> usuarios(id)'),
+            ('', 'categoria', 'TEXT NOT NULL'),
+            ('', 'titulo', 'TEXT NOT NULL'),
+            ('', 'descricao', 'TEXT NOT NULL'),
+            ('', 'cep', 'TEXT NOT NULL'),
+            ('', 'endereco', 'TEXT NOT NULL'),
+            ('', 'urgencia', "TEXT CHECK ('BAIXA'..'EMERGENCIAL')"),
+            ('', 'status', 'TEXT CHECK (9 estados) DEFAULT PENDENTE'),
+            ('', 'valor_mao_obra', 'REAL DEFAULT 0.0'),
+            ('', 'taxa_plataforma', 'REAL DEFAULT 0.0'),
+            ('', 'valor_total', 'REAL DEFAULT 0.0'),
+            ('', 'metodo_pagamento', 'TEXT'),
+            ('', 'foto_avaria', 'TEXT'),
+            ('', 'foto_conclusao', 'TEXT'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP'),
+            ('', 'atualizado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (11.9, 8.2, 4.6, 2.95, 'PROPOSTAS', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'ordem_id', 'INTEGER NOT NULL -> ordens_servico(id)'),
+            ('FK', 'prestador_id', 'INTEGER NOT NULL -> usuarios(id)'),
+            ('', 'valor', 'REAL NOT NULL'),
+            ('', 'prazo_estimado', 'TEXT NOT NULL'),
+            ('', 'mensagem', 'TEXT'),
+            ('', 'status', "TEXT CHECK ('PENDENTE','ACEITA','RECUSADA')"),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (11.9, 4.85, 4.6, 2.75, 'TRANSACOES_CUSTODIA', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'ordem_id', 'INTEGER NOT NULL -> ordens_servico(id)'),
+            ('', 'valor', 'REAL NOT NULL'),
+            ('', 'tipo', "TEXT CHECK ('BLOQUEIO_ESCROW',...)"),
+            ('', 'status', "TEXT DEFAULT 'CONFIRMADO'"),
+            ('', 'detalhes', 'TEXT'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (0.5, 3.1, 4.9, 2.45, 'PORTFOLIO_ITENS', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'prestador_id', 'INTEGER NOT NULL -> usuarios(id)'),
+            ('', 'titulo', 'TEXT NOT NULL'),
+            ('', 'categoria', 'TEXT NOT NULL'),
+            ('', 'descricao', 'TEXT'),
+            ('', 'foto_url', 'TEXT'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (0.5, 0.55, 4.9, 2.05, 'CUPONS (Tabela Independente)', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('UK', 'codigo', 'TEXT UNIQUE NOT NULL'),
+            ('', 'desconto_percentual', 'INTEGER CHECK (1..100)'),
+            ('', 'ativo', 'INTEGER DEFAULT 1'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (6.1, 0.55, 5.1, 2.65, 'AVALIACOES (1:N Bilateral)', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'ordem_id', 'INTEGER NOT NULL -> ordens_servico(id)'),
+            ('FK', 'avaliador_id', 'INTEGER NOT NULL -> usuarios(id)'),
+            ('FK', 'avaliado_id', 'INTEGER NOT NULL -> usuarios(id)'),
+            ('', 'nota', 'INTEGER CHECK (1..5) NOT NULL'),
+            ('', 'comentario', 'TEXT'),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ]),
+        (11.9, 0.55, 4.6, 3.05, 'NOTIFICACOES_LOG', [
+            ('PK', 'id', 'INTEGER AUTOINCREMENT'),
+            ('FK', 'usuario_id', 'INTEGER NULL -> usuarios(id)'),
+            ('', 'canal', "TEXT CHECK ('WHATSAPP','EMAIL','PUSH')"),
+            ('', 'destinatario', 'TEXT NOT NULL'),
+            ('', 'assunto', 'TEXT'),
+            ('', 'mensagem', 'TEXT NOT NULL'),
+            ('', 'status', "TEXT DEFAULT 'ENVIADO'"),
+            ('', 'criado_em', 'DATETIME CURRENT_TIMESTAMP')
+        ])
     ]
 
-    for t in tabelas:
-        x, y = t['pos']
-        w, h = t['w'], t['h']
-        
-        # Fundo do card
-        rect = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.08,rounding_size=0.15",
-                                      facecolor='#0F172A', edgecolor=t['border_color'], linewidth=1.5)
-        ax.add_patch(rect)
-        
-        # Header da tabela
-        header_h = 0.5
-        header_rect = patches.FancyBboxPatch((x, y + h - header_h), w, header_h, 
-                                             boxstyle="round,pad=0.08,rounding_size=0.15",
-                                             facecolor=t['header_color'], edgecolor=t['border_color'], linewidth=1)
-        ax.add_patch(header_rect)
-        
-        # Título da tabela
-        ax.text(x + w/2, y + h - header_h/2, t['nome'], color='#F8FAFC', 
-                fontsize=10.5, fontweight='bold', ha='center', va='center')
-        
-        # Linhas de atributos
-        num_cols = len(t['cols'])
-        line_spacing = (h - header_h - 0.2) / max(num_cols, 1)
-        cur_y = y + h - header_h - 0.2
-        
-        for key_type, col_name, col_type in t['cols']:
-            # Key badge
-            if key_type == 'PK':
-                ax.text(x + 0.25, cur_y, 'PK', color='#F59E0B', fontsize=7.5, fontweight='bold', va='center')
-            elif key_type == 'FK':
-                ax.text(x + 0.25, cur_y, 'FK', color='#38BDF8', fontsize=7.5, fontweight='bold', va='center')
-            else:
-                ax.text(x + 0.25, cur_y, '•', color='#64748B', fontsize=8, va='center')
-                
-            ax.text(x + 0.65, cur_y, col_name, color='#E2E8F0', fontsize=8, fontweight='bold', va='center')
-            ax.text(x + w - 0.15, cur_y, col_type, color='#94A3B8', fontsize=7, ha='right', va='center')
-            cur_y -= line_spacing
+    for x, y, w, h, nome, cols in tabelas:
+        desenhar_tabela(ax, x, y, w, h, nome, cols)
 
-    # Setas e Relacionamentos
-    # usuarios -> ordens_servico (1:N cliente e prestador)
-    ax.annotate('', xy=(5.9, 7.5), xytext=(5.0, 7.5),
-                arrowprops=dict(arrowstyle="->", color="#38BDF8", lw=1.5, ls='--'))
-    ax.text(5.45, 7.7, "1:N (cliente/prest)", color="#38BDF8", fontsize=7.5, ha='center')
+    # Relacionamentos com cardinalidades explícitas
+    rel_style = dict(arrowstyle="->", color="#374151", lw=1.3)
+    # usuarios -> ordens_servico
+    ax.annotate('', xy=(6.1, 8.8), xytext=(5.4, 8.8), arrowprops=rel_style)
+    ax.text(5.75, 9.02, '1 : N', fontsize=8, fontweight='bold', color='#111827', ha='center')
 
-    # ordens_servico -> propostas (1:N)
-    ax.annotate('', xy=(11.1, 7.5), xytext=(10.3, 7.5),
-                arrowprops=dict(arrowstyle="->", color="#A855F7", lw=1.5, ls='--'))
-    ax.text(10.7, 7.7, "1:N", color="#A855F7", fontsize=8, ha='center')
+    # usuarios -> portfolio_itens
+    ax.annotate('', xy=(2.95, 5.55), xytext=(2.95, 6.2), arrowprops=rel_style)
+    ax.text(3.35, 5.88, '1 : N', fontsize=8, fontweight='bold', color='#111827', ha='center')
 
-    # ordens_servico -> transacoes_custodia (1:N)
-    ax.annotate('', xy=(11.1, 4.0), xytext=(10.3, 4.8),
-                arrowprops=dict(arrowstyle="->", color="#10B981", lw=1.5, ls='--'))
-    ax.text(10.7, 4.6, "1:N (escrow)", color="#10B981", fontsize=8, ha='center')
+    # ordens_servico -> propostas
+    ax.annotate('', xy=(11.9, 9.6), xytext=(11.2, 9.6), arrowprops=rel_style)
+    ax.text(11.55, 9.82, '1 : N', fontsize=8, fontweight='bold', color='#111827', ha='center')
 
-    # ordens_servico -> avaliacoes (1:N) e usuarios -> avaliacoes
-    ax.annotate('', xy=(3.0, 3.4), xytext=(6.5, 4.2),
-                arrowprops=dict(arrowstyle="->", color="#F59E0B", lw=1.5, ls='--'))
-    ax.text(4.7, 3.6, "1:N (mútua)", color="#F59E0B", fontsize=8, ha='center')
+    # ordens_servico -> transacoes_custodia
+    ax.annotate('', xy=(11.9, 6.4), xytext=(11.2, 6.4), arrowprops=rel_style)
+    ax.text(11.55, 6.62, '1 : N', fontsize=8, fontweight='bold', color='#111827', ha='center')
 
-    # Legenda explicativa
-    ax.text(8, 0.15, 'Nota: Todos os valores monetários são representados como inteiros (centavos) para evitar imprecisões de ponto flutuante IEEE 754.',
-            fontsize=8.5, color='#CBD5E1', ha='center', va='center', style='italic')
+    # ordens_servico -> avaliacoes (1:N mútua)
+    ax.annotate('', xy=(8.65, 3.2), xytext=(8.65, 5.55), arrowprops=rel_style)
+    ax.text(9.45, 4.35, '1 : N (mútua)', fontsize=8, fontweight='bold', color='#111827', ha='center')
+
+    # usuarios -> avaliacoes (contornando pela borda sem cruzar texto)
+    ax.annotate('', xy=(6.1, 2.0), xytext=(5.4, 6.35),
+                arrowprops=dict(arrowstyle="->", color="#6B7280", lw=1.1, ls='--', connectionstyle="arc3,rad=0.14"))
+
+    # usuarios -> notificacoes_log (rota limpa no corredor entre ordens_servico e avaliacoes)
+    ax.plot([5.4, 5.75, 5.75, 11.55, 11.55], [6.55, 6.55, 3.95, 3.95, 3.4], color="#6B7280", lw=1.1, ls='--')
+    ax.annotate('', xy=(11.9, 3.4), xytext=(11.55, 3.4), arrowprops=dict(arrowstyle="->", color="#6B7280", lw=1.1))
+    ax.text(8.65, 4.08, 'usuarios 1 : N notificacoes_log', fontsize=7.5, color='#4B5563', ha='center',
+            bbox=dict(boxstyle='round,pad=0.15', facecolor='#FFFFFF', edgecolor='none'))
 
     plt.tight_layout()
     out_path = f"{OUTPUT_DIR}/diagrama_der.png"
-    plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='#0B0F19')
+    plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='#FFFFFF')
     plt.close()
-    print("✓ Diagrama DER gerado com sucesso:", out_path)
+    print("✓ Diagrama DER atualizado:", out_path)
+
 
 def gerar_diagrama_componentes():
-    fig, ax = plt.subplots(figsize=(16, 9), dpi=200)
-    fig.patch.set_facecolor('#0B0F19')
-    ax.set_facecolor('#0B0F19')
-    ax.set_xlim(0, 16)
-    ax.set_ylim(0, 9)
+    fig, ax = plt.subplots(figsize=(15.5, 8.5), dpi=200)
+    fig.patch.set_facecolor('#FFFFFF')
+    ax.set_facecolor('#FFFFFF')
+    ax.set_xlim(0, 15.5)
+    ax.set_ylim(0, 8.5)
     ax.axis('off')
 
-    # Título do Diagrama de Componentes
-    ax.text(8, 8.5, 'FreeLA SaaS — Diagrama de Arquitetura de Componentes', 
-            fontsize=18, fontweight='bold', color='#FFFFFF', ha='center', va='center')
-    ax.text(8, 8.05, 'Separação em Camadas • Escrow Engine Desacoplado • Mensageria Multicanal • CSS3 Modular (Vanilla)', 
-            fontsize=10.5, color='#94A3B8', ha='center', va='center')
+    ax.text(7.75, 8.05, 'FreeLA — Diagrama Arquitetural de Componentes e Serviços',
+            fontsize=15, fontweight='bold', color='#111827', ha='center', va='center')
+    ax.text(7.75, 7.62, 'Arquitetura em 3 Camadas • Autenticação Bearer e Isolamento Multi-Tenant • Escrow ACID Desacoplado',
+            fontsize=9.6, color='#4B5563', ha='center', va='center')
 
-    # Camadas (Caixas Grandes)
     camadas = [
-        ("CAMADA DE APRESENTAÇÃO (Frontend SPA)", 0.8, 4.4, 4.2, 3.1, "#38BDF8"),
-        ("CAMADA DE SERVIÇOS & NEGÓCIO (Node.js/Express)", 5.6, 1.8, 5.8, 5.7, "#3B82F6"),
-        ("INFRAESTRUTURA & PERSISTÊNCIA", 12.0, 1.8, 3.2, 5.7, "#10B981")
+        ("1. CAMADA DE APRESENTAÇÃO (public/)", 0.35, 1.3, 4.05, 5.8, "#F9FAFB", "#111827"),
+        ("2. CAMADA DE SERVIÇOS E API REST (src/)", 5.3, 1.3, 5.5, 5.8, "#F9FAFB", "#111827"),
+        ("3. PERSISTÊNCIA E INTEGRAÇÕES", 11.7, 1.3, 3.45, 5.8, "#F9FAFB", "#111827")
     ]
-
-    for nome, x, y, w, h, cor in camadas:
-        rect = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.1,rounding_size=0.15",
-                                      facecolor='#0F172A', edgecolor=cor, linewidth=1.8)
+    for nome, x, y, w, h, bg, border in camadas:
+        rect = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.06,rounding_size=0.1",
+                                      facecolor=bg, edgecolor=border, linewidth=1.4)
         ax.add_patch(rect)
-        ax.text(x + w/2, y + h - 0.35, nome, color=cor, fontsize=9.5, fontweight='bold', ha='center', va='center')
+        ax.text(x + w / 2, y + h - 0.35, nome, color='#111827', fontsize=9.2, fontweight='bold', ha='center', va='center')
 
-    # Componentes Internos
-    # Frontend
-    comp_frontend = [
-        ("Single Page Application (index.html)", 1.1, 6.2, 3.6, 0.6, "#1E293B", "#94A3B8"),
-        ("Controlador de Estado (app.js)", 1.1, 5.3, 3.6, 0.6, "#1E293B", "#94A3B8"),
-        ("Estilização CSS3 Pura / BEM (style.css)", 1.1, 4.4, 3.6, 0.6, "#1E293B", "#94A3B8")
+    blocos_front = [
+        ("Marcação Semântica SPA\n(public/index.html)", 0.62, 5.5, 3.5, 0.9),
+        ("Controlador e Delegação CSP-Safe\n(public/js/app.js)", 0.62, 4.2, 3.5, 0.95),
+        ("Folha de Estilos CSS3 Pura\n(public/css/style.css)", 0.62, 2.9, 3.5, 0.95),
+        ("Armazenamento de Sessão\n(Bearer Token em localStorage)", 0.62, 1.65, 3.5, 0.9)
     ]
-    for nome, x, y, w, h, bg, border in comp_frontend:
-        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.1", facecolor=bg, edgecolor=border, lw=1)
+    for txt, x, y, w, h in blocos_front:
+        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.08",
+                                   facecolor='#FFFFFF', edgecolor='#374151', lw=1.1)
         ax.add_patch(r)
-        ax.text(x + w/2, y + h/2, nome, color='#FFFFFF', fontsize=8, ha='center', va='center')
+        ax.text(x + w / 2, y + h / 2, txt, color='#111827', fontsize=8.3, ha='center', va='center')
 
-    # Backend
-    comp_backend = [
-        ("Servidor Express Hardened (server.js)", 5.9, 6.3, 5.2, 0.65, "#1E293B", "#38BDF8"),
-        ("Middlewares (Helmet, RateLimit, CORS)", 5.9, 5.4, 5.2, 0.65, "#1E293B", "#64748B"),
-        ("API Router & Controller (ordensController.js)", 5.9, 4.4, 5.2, 0.75, "#1E293B", "#3B82F6"),
-        ("Motor de Custódia Escrow (escrowService.js)", 5.9, 3.2, 5.2, 0.9, "#1E293B", "#F59E0B"),
-        ("Serviço de Mensageria (notificationService.js)", 5.9, 2.0, 5.2, 0.9, "#1E293B", "#EC4899")
+    blocos_back = [
+        ("Proteção de Borda HTTP: Helmet CSP, CORS e Rate Limit (src/server.js)", 5.5, 5.9, 5.0, 0.68),
+        ("Roteador RESTful — 28 Endpoints (src/routes/api.js)", 5.5, 5.05, 5.0, 0.65),
+        ("Auth scrypt, Token HMAC, Portfólio e Admin\n(src/controllers/platformController.js)", 5.5, 4.0, 5.0, 0.82),
+        ("Orquestrador de Ordens e Isolamento por Conta\n(src/controllers/ordensController.js)", 5.5, 2.95, 5.0, 0.82),
+        ("Motor Escrow ACID\n(src/services/escrowService.js)", 5.5, 1.65, 2.4, 1.0),
+        ("Serviço de Mensageria\n(notificationService.js)", 8.1, 1.65, 2.4, 1.0)
     ]
-    for nome, x, y, w, h, bg, border in comp_backend:
-        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.1", facecolor=bg, edgecolor=border, lw=1.2)
+    for txt, x, y, w, h in blocos_back:
+        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.08",
+                                   facecolor='#FFFFFF', edgecolor='#111827', lw=1.15)
         ax.add_patch(r)
-        ax.text(x + w/2, y + h/2, nome, color='#FFFFFF', fontsize=8.5, fontweight='bold', ha='center', va='center')
+        ax.text(x + w / 2, y + h / 2, txt, color='#111827', fontsize=8.1, fontweight='bold', ha='center', va='center')
 
-    # Infra & DB
-    comp_infra = [
-        ("SQLite 3 Engine (node:sqlite)", 12.3, 5.8, 2.6, 0.8, "#1E293B", "#10B981"),
-        ("freela.db (PRAGMA foreign_keys = ON)", 12.3, 4.6, 2.6, 0.8, "#1E293B", "#10B981"),
-        ("Gateway Pagamentos (Simulado PIX/CC)", 12.3, 3.3, 2.6, 0.9, "#1E293B", "#F59E0B"),
-        ("Canais WhatsApp & Email (Simulado)", 12.3, 2.0, 2.6, 0.9, "#1E293B", "#EC4899")
+    blocos_infra = [
+        ("Adaptador SQLite Nativo\n(connection.js • node:sqlite)", 11.92, 5.5, 3.0, 0.9),
+        ("Banco Relacional freela.db\n(schema.sql • 8 tabelas • FK ON)", 11.92, 4.25, 3.0, 0.95),
+        ("Gateway de Pagamentos\n(Simulador PIX e Cartão)", 11.92, 2.95, 3.0, 0.95),
+        ("Despacho Externo Auditado\n(WhatsApp e E-mail)", 11.92, 1.65, 3.0, 0.95)
     ]
-    for nome, x, y, w, h, bg, border in comp_infra:
-        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.05,rounding_size=0.1", facecolor=bg, edgecolor=border, lw=1)
+    for txt, x, y, w, h in blocos_infra:
+        r = patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.08",
+                                   facecolor='#FFFFFF', edgecolor='#374151', lw=1.1)
         ax.add_patch(r)
-        ax.text(x + w/2, y + h/2, nome, color='#FFFFFF', fontsize=7.5, ha='center', va='center')
+        ax.text(x + w / 2, y + h / 2, txt, color='#111827', fontsize=8.1, ha='center', va='center')
 
-    # Setas de Comunicação
-    ax.annotate('', xy=(5.6, 5.7), xytext=(5.0, 5.7),
-                arrowprops=dict(arrowstyle="<->", color="#38BDF8", lw=1.5))
-    ax.text(5.3, 6.0, "JSON / HTTP REST", color="#38BDF8", fontsize=7.5, ha='center')
+    # Setas entre camadas
+    ax.annotate('', xy=(5.3, 4.65), xytext=(4.4, 4.65), arrowprops=dict(arrowstyle="<->", color="#111827", lw=1.5))
+    ax.text(4.85, 5.02, "HTTP/JSON\n+ Bearer", fontsize=7.5, fontweight='bold', color='#111827', ha='center')
 
-    ax.annotate('', xy=(12.0, 5.2), xytext=(11.4, 5.2),
-                arrowprops=dict(arrowstyle="<->", color="#10B981", lw=1.5))
-    ax.text(11.7, 5.5, "ACID Tx / SQL", color="#10B981", fontsize=7.5, ha='center')
+    ax.annotate('', xy=(11.7, 4.75), xytext=(10.8, 4.75), arrowprops=dict(arrowstyle="<->", color="#111827", lw=1.5))
+    ax.text(11.25, 5.05, "SQL / ACID", fontsize=7.5, fontweight='bold', color='#111827', ha='center')
 
-    ax.annotate('', xy=(12.0, 3.65), xytext=(11.1, 3.65),
-                arrowprops=dict(arrowstyle="->", color="#F59E0B", lw=1.5))
-    ax.text(11.55, 3.9, "PIX / Token", color="#F59E0B", fontsize=7.5, ha='center')
+    ax.annotate('', xy=(11.7, 3.4), xytext=(10.8, 2.3), arrowprops=dict(arrowstyle="->", color="#374151", lw=1.2))
+    ax.annotate('', xy=(11.7, 2.1), xytext=(10.8, 2.1), arrowprops=dict(arrowstyle="->", color="#374151", lw=1.2))
 
-    ax.annotate('', xy=(12.0, 2.45), xytext=(11.1, 2.45),
-                arrowprops=dict(arrowstyle="->", color="#EC4899", lw=1.5))
-    ax.text(11.55, 2.7, "Dispatch", color="#EC4899", fontsize=7.5, ha='center')
-
-    # Legenda / Rodapé
-    ax.text(8, 0.8, "Arquitetura validada segundo critérios C2 e C4 • Total desacoplamento do motor de garantia financeira", 
-            fontsize=8.5, color="#64748B", ha='center', va='center')
+    ax.text(7.75, 0.65, 'Fonte: Elaborado pelos autores (2026). Coerente 1:1 com a Tabela 1 do Manual Técnico Parcial.',
+            fontsize=8.5, color='#4B5563', ha='center', va='center')
 
     plt.tight_layout()
     out_path = f"{OUTPUT_DIR}/diagrama_componentes.png"
-    plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='#0B0F19')
+    plt.savefig(out_path, dpi=200, bbox_inches='tight', facecolor='#FFFFFF')
     plt.close()
-    print("✓ Diagrama de Componentes gerado com sucesso:", out_path)
+    print("✓ Diagrama de Componentes atualizado:", out_path)
+
 
 if __name__ == '__main__':
     gerar_diagrama_der()

@@ -23,7 +23,7 @@ def gerar_diagrama_ci():
         ("2. Ambiente CI", "Ubuntu Latest\nMatriz Node 22.x / 24.x", 3.3, 2.7, 2.2, 1.7, "#F3F4F6", "#111827"),
         ("3. Dependências", "npm ci\nCache de pacotes", 6.0, 2.7, 2.2, 1.7, "#F3F4F6", "#111827"),
         ("4. Banco Isolado", "DB_PATH temporário\nPRAGMA foreign_keys = ON", 8.7, 2.7, 2.2, 1.7, "#F3F4F6", "#111827"),
-        ("5. Testes API", "npm test (16 cenários)\nPortão de Qualidade", 11.4, 2.7, 2.0, 1.7, "#E5E7EB", "#111827")
+        ("5. Testes API", "npm test (26 cenários)\nPortão de Qualidade", 11.4, 2.7, 2.0, 1.7, "#E5E7EB", "#111827")
     ]
 
     for titulo, desc, x, y, w, h, bg, border in etapas:
@@ -45,7 +45,7 @@ def gerar_diagrama_ci():
                                   facecolor='#F9FAFB', edgecolor='#111827', linewidth=1.2)
     ax.add_patch(gate)
     ax.text(7.0, 1.45, 'Critério de Aprovação do Merge (Quality Gate)', fontsize=10, fontweight='bold', color='#111827', ha='center')
-    ax.text(7.0, 1.0, 'Exit code 0 (16/16 testes aprovados) libera o merge na branch main. Qualquer falha bloqueia a integração.',
+    ax.text(7.0, 1.0, 'Exit code 0 (26/26 testes aprovados) libera o merge na branch main. Qualquer falha bloqueia a integração.',
             fontsize=8.5, color='#374151', ha='center')
 
     ax.annotate('', xy=(12.4, 2.7), xytext=(10.7, 1.28),

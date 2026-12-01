@@ -2,340 +2,220 @@
 ## CURSO DE ENGENHARIA DE SOFTWARE
 ### PRÁTICAS EXTENSIONISTAS INTEGRADORAS III
 
-**PROJETO FREELA: PLATAFORMA SAAS DE SERVIÇOS COM CUSTÓDIA FINANCEIRA (ESCROW)**  
-**MANUAL TÉCNICO PARCIAL**
+**MANUAL TÉCNICO PARCIAL — PROJETO FREELA**
 
-* **Equipe de Desenvolvimento:** Vinicius Marcello Simões, Kaique, Caio, Yago, Lucas Augusto, Lucas Gabriel
-* **Orientação Docente:** Profa. Ma. Laila Alves Santos
-* **Data da Versão:** 24 de novembro de 2026
-* **Repositório do Código:** https://github.com/ViniMSimoes/freela
-
----
-
-## 1 INTRODUÇÃO E PÚBLICO-ALVO
-
-Este manual técnico orienta engenheiros de software, arquitetos e desenvolvedores que realizam a manutenção, a extensão de funcionalidades e a auditoria da plataforma FreeLA.
-
-Ao término da leitura, o leitor adquire capacidade técnica para:
-1. Compreender a arquitetura em três camadas, a separação modular do motor de custódia financeira e a responsabilidade de cada componente (Seção 2).
-2. Integrar aplicações web, móveis ou serviços de terceiros aos endpoints da API RESTful, atendendo às regras de autorização e contratos de dados (Seção 3).
-3. Conhecer o planejamento das seções complementares da versão final do produto (Seção 4).
+* **Versão:** 2.0 (Entrega Final do Semestre)
+* **Data:** 01 de dezembro de 2026
+* **Equipe:** Vinicius Marcello Simões, Kaique, Caio, Yago, Lucas Augusto, Lucas Gabriel
+* **Docente Orientadora:** Profa. Ma. Laila Alves Santos
+* **Repositório Oficial:** https://github.com/ViniMSimoes/freela
 
 ---
 
-## 2 ARQUITETURA BÁSICA DO SISTEMA
+## 1 PÚBLICO-ALVO E TAREFAS
 
-### 2.1 Visão Geral da Arquitetura
+Este manual técnico destina-se a desenvolvedores, engenheiros de software e avaliadores técnicos responsáveis pela manutenção evolutiva, auditoria de segurança e integração de novos clientes à plataforma **FreeLA**.
 
-O FreeLA adota o modelo de arquitetura em três camadas desacopladas: Apresentação, Serviços de Negócio e Persistência de Dados.
+Ao concluir a leitura deste documento, o profissional estará apto a:
+1. Compreender a arquitetura em três camadas da plataforma, a divisão exata de responsabilidades entre controladores e serviços de negócio e o funcionamento da máquina de estados de custódia financeira (Seção 2 — Arquitetura Básica, Opção C).
+2. Autenticar sessões via token Bearer, respeitar as regras de isolamento multi-tenant por conta e consumir os **28 endpoints** reais da API RESTful do sistema (Seção 3 — Referência da API, Opção B1).
+3. Conhecer o escopo das seções complementares previstas para a operação em nuvem e integração bancária externa (Seção 4 — Próximas Seções Previstas).
 
-A camada de apresentação opera como uma Single Page Application (SPA) construída em JavaScript Vanilla e CSS3 Modular. A interface interage com a API RESTful construída em Node.js e Express por meio de chamadas assíncronas em formato JSON.
+---
 
-A camada de negócio isola as regras financeiras em módulos de serviços dedicados:
-1. O Motor de Custódia (`escrowService.js`) gerencia a máquina de estados, o bloqueio cautelar de saldos e a liquidação irreversível após vistoria presencial.
-2. O Serviço de Notificações (`notificationService.js`) processa o envio assíncrono de alertas para canais externos (WhatsApp e E-mail) e persiste logs auditáveis.
+## 2 ARQUITETURA BÁSICA (OPÇÃO C)
 
-A Figura 1 detalha o fluxo lógico entre as três camadas do sistema.
+### 2.1 Visão Geral
+
+O FreeLA organiza-se em uma arquitetura web de três camadas desacopladas: **Apresentação (Frontend SPA)**, **Serviços e Regras de Negócio (Backend REST)** e **Persistência Relacional (SQLite 3)**.
+
+Na camada de apresentação (`public/`), uma Single Page Application escrita em HTML5, CSS3 puro e JavaScript ES6+ comunica-se com o servidor exclusivamente via JSON sobre HTTP. Todos os eventos interativos utilizam delegação centralizada por atributos `data-action`, operando em conformidade com a política de segurança de conteúdo (`Content-Security-Policy`) aplicada pelo servidor.
+
+Na camada de negócio (`src/`), o roteador Express separa responsabilidades administrativas e de autenticação (`platformController.js`) da orquestração operacional de ordens (`ordensController.js`). Toda movimentação financeira — bloqueio de pagamento no checkout, repasse pós-vistoria, estorno em arbitragem e saque via PIX — reside isolada na classe `EscrowService` (`src/services/escrowService.js`), que executa blocos transacionais explícitos (`BEGIN TRANSACTION` / `COMMIT` / `ROLLBACK`). Os disparos de avisos via WhatsApp e e-mail ficam encapsulados em `NotificationService` (`src/services/notificationService.js`).
 
 ```mermaid
 flowchart TD
-    subgraph Apresentacao ["Camada de Apresentacao (Frontend SPA)"]
-        UI["Interface do Usuario (HTML5 / Vanilla CSS3)"]
-        StateController["Controlador de Estado (app.js)"]
-        UI --> StateController
+    subgraph Apresentacao ["1. Camada de Apresentacao (public/)"]
+        HTML["Marcação Semântica (index.html)"]
+        JS["Controlador SPA + Delegação CSP (app.js)"]
+        CSS["Folha de Estilos Modular CSS3 (style.css)"]
+        HTML --> JS
+        CSS --> HTML
     end
 
-    subgraph Backend ["Camada de Negocio e Servicos (Node.js / Express)"]
-        Security["Protecoes de Borda (Helmet, RateLimit, CORS)"]
-        APIRoutes["Roteador RESTful (api.js)"]
-        OrdensCtrl["Controlador de Ordens (ordensController.js)"]
-        EscrowEngine["Motor de Custodia (escrowService.js)"]
-        NotifService["Servico de Notificacoes (notificationService.js)"]
-        
-        Security --> APIRoutes
-        APIRoutes --> OrdensCtrl
-        OrdensCtrl --> EscrowEngine
-        OrdensCtrl --> NotifService
+    subgraph Negocio ["2. Camada de Negocio e API REST (src/)"]
+        Edge["Segurança HTTP: Helmet, CORS, RateLimit (server.js)"]
+        Router["Roteador Central: 28 Rotas (routes/api.js)"]
+        PlatCtrl["Auth scrypt/Bearer, Portfólio e Admin (platformController.js)"]
+        OrdCtrl["Orquestração e Isolamento por Conta (ordensController.js)"]
+        Escrow["Motor de Custódia ACID (services/escrowService.js)"]
+        Notif["Mensageria Multicanal (services/notificationService.js)"]
+
+        Edge --> Router
+        Router --> PlatCtrl
+        Router --> OrdCtrl
+        OrdCtrl --> Escrow
+        OrdCtrl --> Notif
+        PlatCtrl --> Notif
     end
 
-    subgraph Persistencia ["Camada de Persistencia e Infraestrutura"]
-        SQLiteEngine["Motor SQLite 3 (node:sqlite)"]
-        DBFile["freela.db (PRAGMA foreign_keys = ON)"]
-        GatewaySim["Gateway Pagamentos (PIX / Cartao)"]
-        LogNotif["Tabela de Auditoria (notificacoes_log)"]
+    subgraph Dados ["3. Camada de Persistencia e Integracoes"]
+        Conn["Adaptador node:sqlite + FK ON (database/connection.js)"]
+        DB[("freela.db — 8 Tabelas Relacionais (schema.sql)")]
+        Gateway["Simulador Gateway PIX / Cartão"]
+        Canais["Despacho Auditado WhatsApp / E-mail"]
 
-        EscrowEngine --> SQLiteEngine
-        EscrowEngine --> GatewaySim
-        NotifService --> LogNotif
-        SQLiteEngine --> DBFile
+        PlatCtrl --> Conn
+        OrdCtrl --> Conn
+        Escrow --> Conn
+        Escrow --> Gateway
+        Notif --> Conn
+        Notif --> Canais
+        Conn --> DB
     end
 
-    StateController <-->|"HTTP / JSON REST"| Security
+    JS <-->|"JSON + Authorization: Bearer"| Edge
 ```
 
-Figura 1: Arquitetura em camadas e comunicação de serviços do FreeLA.  
-Fonte: Autores (2026).
+Figura 1: Fluxo arquitetural entre as três camadas implementadas no FreeLA.  
+Fonte: Elaborado pelos autores (2026).
 
 ---
 
 ### 2.2 Componentes e Responsabilidades
 
-A Tabela 1 lista os módulos centrais da plataforma, detalha as respectivas responsabilidades e indica sua localização no repositório.
+A Tabela 1 relaciona cada componente presente no diagrama arquitetural ao seu arquivo real no código-fonte.
 
-Tabela 1: Matriz de componentes do sistema e suas responsabilidades.
+Tabela 1: Componentes implementados e localização exata no repositório.
 
-| Componente | Responsabilidade Principal | Tecnologia Empregada | Localização no Repositório |
+| Componente | Responsabilidade Técnica | Tecnologia | Arquivo no Código |
 |---|---|---|---|
-| Interface do Usuário | Renderiza telas de triagem, mural com filtros, checkout e carteira | HTML5, CSS3 Modular (BEM), JS W3C | `public/` |
-| Proteção de Borda | Aplica cabeçalhos OWASP, rate limiting e sanitização de payloads | Helmet 8.0 e Express Rate Limit 7.5 | `src/server.js` |
-| Roteador da API | Mapeia as rotas HTTP e delega requisições aos controladores | Express Router | `src/routes/api.js` |
-| Controlador de Ordens | Valida dados de entrada e orquestra chamadas de serviços | JavaScript ES6+ | `src/controllers/ordensController.js` |
-| Motor de Custódia | Bloqueia saldos, liquida repasses, processa saques e arbitragens | Classe de Serviço Desacoplada | `src/services/escrowService.js` |
-| Serviço de Notificações | Despacha alertas e persiste logs auditáveis de mensagens | Serviço Assíncrono com Log Relacional | `src/services/notificationService.js` |
-| Gateway de Pagamentos | Simula cobrança via PIX e autorização de cartão de crédito | Módulo Interno de Transações | Integrado a `src/services/escrowService.js` |
-| Persistência Relacional | Armazena entidades com garantia ACID e integridade referencial | SQLite 3 Nativo (`node:sqlite`) | `src/database/` |
+| **Interface SPA** | Renderiza página pública, autenticação e painel operacional por perfil | HTML5 e CSS3 Puro | `public/index.html`, `public/css/style.css` |
+| **Controlador Client-Side** | Gerencia sessão Bearer, delega 33 ações de UI e consome a API REST | JavaScript ES6+ | `public/js/app.js` |
+| **Servidor e Proteção de Borda** | Configura Helmet (CSP, `nosniff`, `SAMEORIGIN`), CORS, limite de 100 KB e Rate Limit | Express 4.21, Helmet 8.0, Rate Limit 7.5 | `src/server.js` |
+| **Roteador RESTful** | Expõe e organiza os 28 endpoints sob o prefixo `/api` | Express Router | `src/routes/api.js` |
+| **Controlador de Plataforma** | Realiza cadastro/login (`scrypt` + HMAC-SHA256), perfil, portfólio, cupons e métricas admin | Node.js (`node:crypto`) | `src/controllers/platformController.js` |
+| **Controlador de Ordens** | Valida entradas contra XSS, isola dados por usuário autenticado e orquestra chamados | JavaScript CommonJS | `src/controllers/ordensController.js` |
+| **Motor de Custódia (Escrow)** | Executa retenção, liberação pós-vistoria, arbitragem, saque PIX e avaliação mútua com ACID | Serviço de Domínio Desacoplado | `src/services/escrowService.js` |
+| **Gateway de Pagamentos** | Simula liquidação instantânea PIX e autorização de cartão dentro do fluxo de custódia | Rotina Transacional Interna | Integrado a `src/services/escrowService.js` |
+| **Serviço de Mensageria** | Emite avisos transacionais de WhatsApp e e-mail e grava auditoria em `notificacoes_log` | Serviço de Domínio | `src/services/notificationService.js` |
+| **Adaptador Relacional** | Lê `DB_PATH`, executa `PRAGMA foreign_keys = ON`, aplica `schema.sql` e seed inicial | SQLite 3 Nativo (`node:sqlite`) | `src/database/connection.js`, `src/database/schema.sql` |
 
-Fonte: Autores (2026).
-
----
-
-### 2.3 Diagrama Arquitetural de Componentes
-
-A Figura 2 apresenta a distribuição física e lógica dos módulos do FreeLA.
-
-![Figura 2: Diagrama de Componentes do Sistema FreeLA](img/diagrama_componentes.png)
-
-Figura 2: Diagrama de componentes e interfaces da plataforma FreeLA.  
-Fonte: Autores (2026).
+Fonte: Elaborado pelos autores (2026).
 
 ---
 
-### 2.4 Decisões Técnicas Fundamentais
+### 2.3 Diagrama de Componentes
 
-1. **Desacoplamento do Serviço de Escrow:**  
-   A lógica de transações financeiras reside na classe de domínio `EscrowService`. O controlador HTTP atua exclusivamente na validação do protocolo web e delega as operações financeiras para a camada de serviço. Isso viabiliza testes unitários isolados e garante alta coesão.
+![Figura 2: Diagrama Arquitetural de Componentes](img/diagrama_componentes.png)
 
-2. **Ativação Obrigatória de Integridade Referencial:**  
-   O adaptador `connection.js` executa a instrução `PRAGMA foreign_keys = ON;` no momento da abertura do banco. O motor do SQLite passa a rejeitar qualquer tentativa de persistir transações ou avaliações vinculadas a ordens inexistentes.
-
-3. **Arquitetura Visual em CSS3 Modular:**  
-   A interface gráfica adota regras nativas de CSS3 estruturadas na metodologia BEM (Block, Element, Modifier). A plataforma elimina ferramentas complexas de empacotamento, garantindo carregamento rápido e manutenção direta.
+Figura 2: Diagrama de componentes correspondente aos módulos em `public/` e `src/`.  
+Fonte: Elaborado pelos autores (2026).
 
 ---
 
-## 3 REFERÊNCIA COMPLETA DA API RESTFUL
+### 2.4 Decisões Técnicas
 
-### 3.1 Padrões de Comunicação e Autorização
+1. **Banco Nativo `node:sqlite` com Integridade Referencial Ativa:** O uso do módulo nativo introduzido no Node.js 22.5 dispensa compiladores externos C++ (`node-gyp`), facilitando a execução imediata por avaliadores e pela pipeline de CI. Como o SQLite mantém chaves estrangeiras desligadas por padrão, `connection.js` executa `PRAGMA foreign_keys = ON` em toda conexão aberta.
+2. **Isolamento do Motor Financeiro (`EscrowService`):** Separar as regras monetárias de `ordensController.js` garante que nenhuma rota HTTP manipule saldos fora de uma transação atômica `BEGIN TRANSACTION ... COMMIT`, eliminando condições de pagamento duplicado (*double-spending*) e repasse prematuro sem vistoria.
+3. **Autenticação com `scrypt` e Token Assinado + Isolamento Multi-Tenant:** Senhas de contas cadastradas recebem derivação criptográfica `crypto.scryptSync` com salt aleatório de 16 bytes. O login emite um token assinado via HMAC-SHA256 (`Authorization: Bearer <token>`), utilizado pelo backend para isolar estritamente ordens, livro-razão e notificações de cada conta no primeiro acesso e nas sessões subsequentes.
+4. **CSS3 Puro e Delegação de Eventos Compatível com CSP:** A adoção de CSS3 sem pré-processadores e de ouvintes centralizados em `app.js` elimina atributos `onclick` inline e mantém compatibilidade direta com cabeçalhos rígidos do Helmet.
 
-* **Endereço Base da API:** `http://localhost:3000/api`
-* **Formato dos Dados:** Todas as mensagens utilizam `Content-Type: application/json`.
-* **Formato de Resposta Padrão:** As respostas da API adotam o seguinte padrão:
+---
+
+## 3 REFERÊNCIA DA API (OPÇÃO B1)
+
+### 3.1 Convenções Gerais, Autenticação e Controle de Acesso
+
+* **URL Base:** `http://localhost:3000/api`
+* **Formato de Dados:** `Content-Type: application/json; charset=utf-8` (limite máximo de 100 KB por requisição).
+* **Envelope Padrão de Resposta:**
   ```json
   {
     "sucesso": true,
-    "mensagem": "Operação realizada com sucesso.",
+    "mensagem": "Descrição objetiva do resultado.",
     "dados": {}
   }
   ```
-* **Modelo de Autorização do MVP:**  
-  Nesta versão, a autorização baseia-se nos identificadores de usuário (`cliente_id` e `prestador_id`) fornecidos na requisição. O servidor valida a titularidade do chamado: tentativas de aprovação de vistoria enviadas por usuários distintos do cliente titular recebem status `HTTP 403 Forbidden`. O ciclo seguinte adicionará autenticação por tokens criptográficos JWT.
+* **Autenticação e Isolamento Multi-Tenant:**
+  * As rotas `/api/auth/register` e `/api/auth/login` devolvem um token HMAC-SHA256 com validade de 24 horas.
+  * Quando o cliente envia o cabeçalho `Authorization: Bearer <token>`, `GET /api/ordens`, `GET /api/ordens/:id`, `GET /api/transacoes` e `GET /api/notificacoes` filtram os registros exclusivamente pela titularidade e papel (`CLIENTE`, `PRESTADOR` ou `ADMIN`). Tentativas de leitura de ordem pertencente a terceiro retornam `HTTP 403 Forbidden`.
+  * Rotas administrativas (`/api/admin/*`) validam explicitamente o perfil `ADMIN`, rejeitando perfis comuns com `HTTP 403 Forbidden`.
+  * A rota crítica `POST /api/ordens/:id/aprovar` exige simultaneamente `status === 'AGUARDANDO_VISTORIA'` (retornando `HTTP 400` caso esteja em `EM_EXECUCAO`) e coincidência estrita entre `cliente_id` e o titular da ordem (retornando `HTTP 403` para terceiros).
 
 ---
 
-### 3.2 Catálogo de Endpoints da Plataforma
+### 3.2 Endpoints de Autenticação, Sessão e Perfil (`platformController.js`)
 
-#### 3.2.1 `GET /stats`
-Retorna os indicadores consolidados da plataforma para exibição no painel administrativo.
-* **Código de Sucesso:** `200 OK`
-* **Exemplo de Resposta:**
-  ```json
-  {
-    "sucesso": true,
-    "dados": {
-      "total_ordens": 12,
-      "ordens_concluidas": 4,
-      "saldo_em_custodia": 1420.0,
-      "total_repassado": 3850.0,
-      "prestadores_ativos": 5
-    }
-  }
-  ```
+| Método e Rota | Entrada (Body / Header / Params) | Saída de Sucesso e Regras |
+|---|---|---|
+| `POST /api/auth/register` | JSON: `{ nome, email, senha (>=6 chars), papel ("CLIENTE"\|"PRESTADOR"), telefone?, especialidade? }` | `201 Created` — Cria conta com `verificado: 0`, grava `senha_hash` (`scrypt`) e retorna `{ sucesso, token, dados }`. Retorna `400` se e-mail já existir. |
+| `POST /api/auth/login` | JSON: `{ email, senha }` | `200 OK` — Verifica hash `scrypt` (ou credencial `demo123` nas contas seed) e retorna `{ sucesso, token, dados }`. Retorna `401` se inválido. |
+| `GET /api/auth/me` | Header: `Authorization: Bearer <token>` | `200 OK` — Retorna dados atualizados do usuário autenticado. Retorna `401` sem token válido. |
+| `PATCH /api/auth/perfil` | Header `Bearer`; JSON: `{ nome, telefone, especialidade?, nova_senha? }` | `200 OK` — Atualiza dados cadastrais e opcionalmente recalcula `senha_hash`. Retorna `401` se desautenticado. |
+| `POST /api/usuarios/:id/verificar-documento` | Param `id`; JSON: `{ documento_url }` | `200 OK` — Anexa URL comprobatória ao cadastro para fila de homologação administrativa. |
+| `GET /api/usuarios` | Nenhum | `200 OK` — Lista usuários cadastrados (omitindo `senha_hash`). |
+| `GET /api/stats` | Nenhum | `200 OK` — Retorna indicadores públicos agregados (`total_ordens`, `ordens_concluidas`, `saldo_em_custodia`, `total_repassado`, `prestadores_ativos`). |
 
-#### 3.2.2 `GET /usuarios`
-Retorna a listagem dos usuários cadastrados com papéis, reputações e saldos.
-* **Código de Sucesso:** `200 OK`
-* **Exemplo de Resposta:**
-  ```json
-  {
-    "sucesso": true,
-    "dados": [
-      {
-        "id": 1,
-        "nome": "Maria Santos",
-        "email": "maria.cliente@email.com",
-        "papel": "CLIENTE",
-        "telefone": "(24) 98811-2233",
-        "reputacao": 5.0,
-        "saldo_disponivel": 1500.0,
-        "saldo_custodia": 0.0,
-        "verificado": 1
-      }
-    ]
-  }
-  ```
+---
 
-#### 3.2.3 `GET /ordens`
-Lista as ordens de serviço registradas com suporte a parâmetros de busca.
-* **Parâmetros Opcionais (Query):**
-  * `status`: Filtra por estado operacional (`PENDENTE`, `EM_CUSTODIA`, `AGUARDANDO_VISTORIA`, `CONCLUIDO`).
-  * `categoria`: Filtra por área de atuação (`Elétrica`, `Hidráulica`, `Pintura`, `Alvenaria`, `Climatização`).
-* **Código de Sucesso:** `200 OK`
+### 3.3 Endpoints de Ordens, Propostas e Custódia Escrow (`ordensController.js`)
 
-#### 3.2.4 `POST /ordens`
-Registra um novo chamado de reparo residencial com sanitização de texto anti-XSS.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "cliente_id": 1,
-    "categoria": "Pintura",
-    "titulo": "Pintura de Fachada Externa",
-    "descricao": "Aplicação de tinta acrílica lavável na parede externa.",
-    "cep": "27255-000",
-    "endereco": "Rua 21, nº 45, Volta Redonda/RJ",
-    "urgencia": "MEDIA"
-  }
-  ```
-* **Código de Sucesso:** `201 Created`
-* **Tratamento de Erros:** Retorna `400 Bad Request` caso ocorram campos obrigatórios em branco ou valores fora das listas permitidas.
+| Método e Rota | Entrada (Body / Query / Header) | Saída de Sucesso e Regras |
+|---|---|---|
+| `GET /api/ordens` | Query opcional: `status`, `categoria`, `cliente_id`, `prestador_id`; Header `Bearer` opcional | `200 OK` — Lista ordens. Com token `CLIENTE`, retorna somente ordens do próprio titular; com `PRESTADOR`, retorna mural aberto mais contratos próprios. |
+| `POST /api/ordens` | JSON: `{ cliente_id, categoria, titulo (>=5), descricao (>=10), cep, endereco, urgencia }` | `201 Created` — Sanitiza tags HTML contra XSS e cria chamado com `status: "PENDENTE"`. Retorna `400` para dados inválidos. |
+| `GET /api/ordens/:id` | Param `id`; Header `Bearer` opcional | `200 OK` — Retorna ordem detalhada com `propostas`, `transacoes` e `avaliacao`. Retorna `403` se pertencer a outro cliente/prestador ou `404` se inexistente. |
+| `POST /api/ordens/:id/propostas` | Param `id`; JSON: `{ prestador_id, valor (>0), prazo_estimado, mensagem? }` | `201 Created` — Registra orçamento de usuário `PRESTADOR` e avança ordem `PENDENTE` para `PROPOSTA_RECEBIDA`. Retorna `400` para valor `<= 0`. |
+| `POST /api/ordens/:id/checkout` | Param `id`; JSON: `{ proposta_id, metodo_pagamento ("PIX"\|"CARTAO_CREDITO"), cupom? }` | `200 OK` — Transação ACID: aceita proposta, calcula taxa (8%, mín. R$ 15, abatendo cupom ativo), trava status em `EM_CUSTODIA`, grava `BLOQUEIO_ESCROW` e envia avisos. Retorna `400` em tentativa duplicada. |
+| `PATCH /api/ordens/:id/status` | Param `id`; JSON: `{ novo_status ("A_CAMINHO"\|"EM_EXECUCAO"\|"AGUARDANDO_VISTORIA"), foto_conclusao? }` | `200 OK` — Evolui etapa operacional de ordem contratada e notifica partes. |
+| `POST /api/ordens/:id/aprovar` | Param `id`; JSON: `{ cliente_id, nota (1..5), comentario? }` | `200 OK` — Exige `AGUARDANDO_VISTORIA` (`400` caso contrário) e titularidade exata (`403` caso contrário). Transfere `valor_mao_obra` ao `saldo_disponivel` do prestador, grava `LIBERACAO_REPASSE`, registra avaliação e recalcula reputação. |
+| `POST /api/ordens/:id/avaliar-cliente` | Param `id`; JSON: `{ prestador_id, nota (1..5), comentario? }` | `201 Created` — Registra avaliação bilateral do prestador sobre o cliente em ordem `CONCLUIDO` e atualiza reputação do cliente. |
+| `POST /api/ordens/:id/disputa` | Param `id`; JSON: `{ motivo, detalhes? }` | `200 OK` — Congela ordem ativa em `EM_DISPUTA` e registra evento `ESTORNO_DISPUTA` (`EM_ANALISE`) no livro-razão. |
 
-#### 3.2.5 `GET /ordens/:id`
-Recupera os dados completos de uma ordem de serviço, incluindo propostas de prestadores e histórico financeiro.
-* **Código de Sucesso:** `200 OK`
-* **Tratamento de Erros:** Retorna `404 Not Found` quando a ordem não existe.
+---
 
-#### 3.2.6 `POST /ordens/:id/propostas`
-Cadastra a proposta orçamentária de um profissional autônomo para o chamado aberto.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "prestador_id": 2,
-    "valor": 450.0,
-    "prazo_estimado": "2 dias úteis",
-    "mensagem": "Possuo equipamentos próprios para execução rápida."
-  }
-  ```
-* **Código de Sucesso:** `201 Created`
-* **Tratamento de Erros:** Retorna `400 Bad Request` caso o valor seja menor ou igual a zero.
+### 3.4 Endpoints de Carteira PIX, Portfólio, Livro-Razão, Disputas e Avisos
 
-#### 3.2.7 `POST /ordens/:id/checkout`
-Confirma a contratação da proposta e bloqueia o montante total na conta de garantia (Escrow).
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "proposta_id": 8,
-    "metodo_pagamento": "PIX",
-    "cupom": "FREELA10"
-  }
-  ```
-* **Regra Transacional:** Executa transação ACID atômica. Atualiza a proposta para `ACEITA`, recusa as demais propostas concorrentes, retém o saldo e notifica o usuário via WhatsApp e E-mail.
-* **Código de Sucesso:** `200 OK`
-* **Tratamento de Erros:** Retorna `400 Bad Request` se a ordem já estiver contratada (prevenção contra pagamento duplicado).
+| Método e Rota | Entrada (Body / Query / Header) | Saída de Sucesso e Regras |
+|---|---|---|
+| `GET /api/transacoes` | Header `Bearer` opcional | `200 OK` — Retorna lançamentos de `transacoes_custodia` isolados por conta (ou visão global para `ADMIN`). |
+| `POST /api/prestador/saque` | JSON: `{ prestador_id, valor (>0), chave_pix }` | `200 OK` — Debita `saldo_disponivel` em transação atômica e emite comprovante PIX por WhatsApp e e-mail. Retorna `400` se saldo insuficiente. |
+| `POST /api/disputas/:id/resolver` | Param `id`; JSON: `{ decisao ("REPASSE_PRESTADOR"\|"ESTORNO_CLIENTE"), justificativa }` | `200 OK` — Arbitra ordem `EM_DISPUTA`, liquidando repasse ao prestador (`CONCLUIDO`) ou estornando custódia ao cliente (`CANCELADO`). |
+| `GET /api/notificacoes` | Header `Bearer` opcional | `200 OK` — Lista histórico de `notificacoes_log` filtrado pelo usuário autenticado (ou global para `ADMIN`). |
+| `GET /api/prestadores` | Nenhum | `200 OK` — Lista prestadores ordenados por verificação e reputação, anexando itens de `portfolio_itens`. |
+| `POST /api/prestadores/:id/portfolio` | Param `id`; JSON: `{ titulo, categoria, descricao?, foto_url? }` | `201 Created` — Publica nova obra realizada no portfólio técnico do prestador. |
+| `GET /api/avaliacoes` | Query opcional: `avaliado_id` | `200 OK` — Lista avaliações mútuas registradas com identificação de avaliador, avaliado e ordem. |
 
-#### 3.2.8 `PATCH /ordens/:id/status`
-Atualiza o estágio de execução do conserto no local da residência.
-* **Transições Permitidas:** `A_CAMINHO` ➔ `EM_EXECUCAO` ➔ `AGUARDANDO_VISTORIA`.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "novo_status": "AGUARDANDO_VISTORIA",
-    "foto_conclusao": "https://storage.freela.com/reparo_finalizado.jpg"
-  }
-  ```
-* **Código de Sucesso:** `200 OK`
+---
 
-#### 3.2.9 `POST /ordens/:id/aprovar`
-Homologa a vistoria presencial e liquida o pagamento em favor do prestador.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "cliente_id": 1,
-    "nota": 5,
-    "comentario": "Serviço aprovado na vistoria presencial."
-  }
-  ```
-* **Regras Estritas de Validação:**
-  1. A ordem precisa estar com status `AGUARDANDO_VISTORIA`. O sistema bloqueia a aprovação caso a ordem esteja em `EM_EXECUCAO`, retornando `HTTP 400 Bad Request`.
-  2. O `cliente_id` informado deve coincidir com o proprietário do chamado. Usuários não autorizados recebem `HTTP 403 Forbidden`.
-* **Código de Sucesso:** `200 OK`
+### 3.5 Endpoints de Governança Administrativa e Cupons (`platformController.js`)
 
-#### 3.2.10 `POST /ordens/:id/disputa`
-Abre contestação formal por serviço inconforme, congelando a custódia financeira e acionando o suporte.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "motivo": "Vazamento persistente no cano instalado.",
-    "detalhes": "O armário voltou a inundar após a troca do sifão."
-  }
-  ```
-* **Código de Sucesso:** `200 OK`
-
-#### 3.2.11 `GET /transacoes`
-Retorna o livro-razão financeiro de custódia (Escrow Ledger) para auditoria contábil.
-* **Código de Sucesso:** `200 OK`
-
-#### 3.2.12 `POST /prestador/saque`
-Processa o resgate bancário instantâneo via PIX do saldo disponível na carteira do prestador.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "prestador_id": 2,
-    "valor": 100.0,
-    "chave_pix": "carlos.eletrica@email.com"
-  }
-  ```
-* **Código de Sucesso:** `200 OK`
-* **Tratamento de Erros:** Retorna `400 Bad Request` caso o valor solicitado supere o saldo disponível.
-
-#### 3.2.13 `POST /disputas/:id/resolver`
-Permite ao suporte técnico arbitrar uma contestação.
-* **Corpo da Requisição (JSON):**
-  ```json
-  {
-    "decisao": "REPASSE_PRESTADOR",
-    "justificativa": "Laudo confirmou conformidade da mão de obra executada."
-  }
-  ```
-* **Valores Permitidos para Decisão:** `REPASSE_PRESTADOR` (conclui o chamado e transfere o dinheiro) ou `ESTORNO_CLIENTE` (cancela o chamado e devolve o valor ao cliente).
-* **Código de Sucesso:** `200 OK`
-
-#### 3.2.14 `GET /notificacoes`
-Lista o histórico auditável de disparos automáticos para WhatsApp e E-mail.
-* **Código de Sucesso:** `200 OK`
+| Método e Rota | Entrada (Body / Params) | Saída de Sucesso e Regras |
+|---|---|---|
+| `GET /api/cupons` | Nenhum | `200 OK` — Lista cupons promocionais cadastrados na tabela `cupons`. |
+| `POST /api/admin/cupons` | JSON: `{ admin_id, codigo, desconto_percentual (1..100) }` | `201 Created` — Cria cupom dinâmico (exige perfil `ADMIN`; retorna `403` para demais perfis). |
+| `PATCH /api/admin/cupons/:id/toggle` | Param `id`; JSON: `{ admin_id }` | `200 OK` — Ativa ou desativa um cupom existente (`403` se não for `ADMIN`). |
+| `PATCH /api/admin/usuarios/:id/aprovar` | Param `id`; JSON: `{ admin_id }` | `200 OK` — Homologa documentação do usuário (`verificado = 1`) e envia notificação WhatsApp (`403` se não for `ADMIN`). |
+| `GET /api/admin/metricas` | Nenhum | `200 OK` — Calcula taxa de conversão percentual, ticket médio, receita acumulada de taxas e proporção de prestadores verificados. |
 
 ---
 
 ## 4 PRÓXIMAS SEÇÕES PREVISTAS
 
-Para a entrega final da disciplina, o manual receberá as seguintes seções adicionais:
+Na evolução do produto para operação comercial em nuvem, este manual técnico receberá quatro seções complementares:
 
-1. **Seção 5: Guia de Implantação e Infraestrutura em Nuvem:**  
-   Documentará o empacotamento em contêineres Docker, a configuração de proxy reverso Nginx com certificado TLS e o roteiro de migração da base de dados para o PostgreSQL 16.
-
-2. **Seção 6: Especificação de Segurança e Autenticação Criptográfica:**  
-   Detalhará a emissão de tokens JWT com chaves assimétricas RS256, políticas de renovação por refresh tokens e controle de acesso RBAC (Role-Based Access Control).
-
-3. **Seção 7: Integração com Gateways Bancários Reais (BaaS):**  
-   Descreverá os contratos de webhook, validação de assinaturas HMAC e rotinas de conciliação bancária automática com serviços bancários.
-
-4. **Seção 8: Manual Operacional da Mediação Administrativa:**  
-   Orientará os operadores no uso do painel de auditoria, análise de laudos técnicos e resolução de disputas complexas.
+1. **Seção 5 — Guia de Implantação em Contêineres e Migração PostgreSQL 16:** Documentará o `Dockerfile` multi-stage, orquestração com proxy reverso TLS 1.3 (Nginx) e scripts de migração do schema SQLite para PostgreSQL 16 com colunas monetárias em centavos inteiros (`BIGINT`) e pool de conexões (`pg.Pool`).
+2. **Seção 6 — Integração com Provedores Bancários PIX (BaaS e Webhooks):** Especificará a substituição do simulador interno por APIs de instituições de pagamento autorizadas pelo Banco Central (geração de QR Code dinâmico PIX Cobrança, contas *split/escrow* e validação criptográfica de webhooks de liquidação).
+3. **Seção 7 — Armazenamento Externo de Evidências Fotográficas (Object Storage):** Detalhará o upload assinado (*presigned URLs*) de fotos de avaria, conclusão de obra e documentos de identidade em buckets compatíveis com S3, com políticas de retenção e conformidade LGPD.
+4. **Seção 8 — Observabilidade, Auditoria e Resposta a Incidentes:** Descreverá a coleta estruturada de logs, métricas de latência por percentil (p95/p99), alertas operacionais de filas de disputa e rotina de cópias de segurança automatizadas.
 
 ---
 
 ## REFERÊNCIAS
 
-ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **NBR 6024:** Informação e documentação: numeração progressiva das seções de um documento escrito: apresentação. Rio de Janeiro: ABNT, 2012.
+ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **NBR 6024:** Informação e documentação — Numeração progressiva das seções de um documento. Rio de Janeiro: ABNT, 2012.
 
-FIELDING, Roy Thomas. **Architectural Styles and the Design of Network-based Software Architectures**. 2000. Tese (Doutorado em Ciência da Computação) – University of California, Irvine, 2000.
+FIELDING, Roy Thomas. **Architectural Styles and the Design of Network-based Software Architectures**. Tese (Doutorado) — University of California, Irvine, 2000.
 
-OPEN WEB APPLICATION SECURITY PROJECT (OWASP). **OWASP Top 10: The Ten Most Critical Web Application Security Risks**. OWASP Foundation, 2021.
+OPEN WEB APPLICATION SECURITY PROJECT (OWASP). **OWASP API Security Top 10**. OWASP Foundation, 2023.

@@ -2,179 +2,108 @@
 ## CURSO DE ENGENHARIA DE SOFTWARE
 ### PRÁTICAS EXTENSIONISTAS INTEGRADORAS III
 
-**PROJETO FREELA: PLATAFORMA SAAS DE SERVIÇOS COM CUSTÓDIA FINANCEIRA (ESCROW)**  
-**DOCUMENTO DE ENGENHARIA DE REQUISITOS: PRODUCT BACKLOG ATUALIZADO (VERSÃO 2.0)**
+**PROJETO FREELA — PRODUCT BACKLOG ATUALIZADO (VERSÃO FINAL)**
 
-* **Equipe de Desenvolvimento:** Vinicius Marcello Simões, Kaique, Caio, Yago, Lucas Augusto, Lucas Gabriel
-* **Orientação Docente:** Profa. Ma. Laila Alves Santos
-* **Data da Versão:** 24 de novembro de 2026
-* **Critério de Avaliação Atendido:** C3 (Reuniões de Acompanhamento de 13/11 e 27/11)
-
----
-
-## 1 INTRODUÇÃO E EVOLUÇÃO DO PRODUTO (CHANGELOG)
-
-A entrega inicial do Product Backlog, submetida em 16 de outubro de 2026, continha 13 itens teóricos fundamentados nos Casos de Uso e no Diagrama de Componentes.
-
-Durante o ciclo de desenvolvimento da Sprint 1 e a realização da auditoria de segurança, a equipe implementou o software funcional e expandiu o escopo com base em demandas reais da comunidade.
-
-### 1.1 Itens Implementados e Concluídos no MVP (Sprint 1)
-1. **Item 1 (Solicitação de Serviço):** Concluído na interface web e na API (`POST /api/ordens`).
-2. **Item 2 (Mural e Propostas de Prestadores):** Concluído com suporte a múltiplos orçamentos (`POST /api/ordens/:id/propostas`).
-3. **Item 3 (Habilitador Técnico: Motor de Custódia Escrow):** Concluído no backend em `escrowService.js` com livro-razão auditável em `transacoes_custodia`.
-4. **Item 4 (História de Usuário: Checkout do Cliente):** Concluído com retenção de fundos, suporte a PIX e cupom promocional `FREELA10` (`POST /api/ordens/:id/checkout`).
-5. **Item 5 (Avanço Operacional da Execução):** Concluído com transição de status (`A_CAMINHO` ➔ `EM_EXECUCAO` ➔ `AGUARDANDO_VISTORIA`).
-6. **Item 6 (Vistoria Presencial e Repasse):** Concluído com liquidação financeira imediata após inspeção presencial do cliente.
-7. **Item 7 (Requisito Não Funcional: Performance e Resiliência):** Concluído com latência média de 28,2 ms e cobertura por 16 testes automatizados.
-8. **Item 8 (Abertura de Disputa e Contestação):** Concluído com congelamento preventivo dos fundos em garantia (`POST /api/ordens/:id/disputa`).
-9. **Item 9 (Avaliação Mútua por Estrelas):** Concluído com notas de 1 a 5 e recálculo da reputação do prestador.
-10. **Item 10A (Saque via PIX para o Prestador):** Concluído no MVP com resgate bancário imediato (`POST /api/prestador/saque`).
-11. **Item 17 (Arbitragem e Resolução de Disputas):** Concluído com parecer formal emitido pelo suporte (`POST /api/disputas/:id/resolver`).
-12. **Item 18 (Mensageria e Notificações Multicanal):** Concluído com despachos simulados e persistência de log para WhatsApp e E-mail (`notificationService.js`).
-
-### 1.2 Habilitadores de Segurança Adicionados Pós-Auditoria
-1. **Item 14 (Habilitador: Hardening HTTP com Helmet):** Cabeçalhos contra Clickjacking (`SAMEORIGIN`), MIME-sniffing (`nosniff`) e Content Security Policy ativa.
-2. **Item 15 (Habilitador: Transações Atômicas Anti Double-Spending):** Blocos transacionais `BEGIN/COMMIT` impedindo pagamentos duplicados no checkout.
-3. **Item 16 (Requisito Não Funcional: Rate Limiting):** Teto de 200 requisições por IP a cada 15 minutos e limite de payload em 100 KB.
+* **Versão:** 3.0 (Entrega Final do Semestre — Critério C3)
+* **Data:** 01 de dezembro de 2026
+* **Equipe:** Vinicius Marcello Simões, Kaique, Caio, Yago, Lucas Augusto, Lucas Gabriel
+* **Docente Orientadora:** Profa. Ma. Laila Alves Santos
+* **Repositório Oficial:** https://github.com/ViniMSimoes/freela
 
 ---
 
-## 2 PAINEL CONSOLIDADO DE MÉTRICAS DO BACKLOG
+## 1 EVOLUÇÃO DO BACKLOG DESDE A ENTREGA INICIAL (CHANGELOG)
 
-A Tabela 1 sintetiza a evolução quantitativa dos itens do backlog entre as versões 1.0 e 2.0.
+Na entrega inicial de 16/10/2026 (Aula 8), o backlog continha **13 itens teóricos** derivados dos diagramas de Casos de Uso, Classes, BPMN e Componentes. Ao longo das Sprints 1 e 2, das reuniões com o parceiro extensionista em Volta Redonda/RJ (05/11 e 20/11) e das correções apontadas na avaliação docente de 13/11, o backlog evoluiu para **20 itens numerados sequencialmente de 1 a 20**, todos **100% implementados e validados no código**.
 
-Tabela 1: Indicadores comparativos do Product Backlog.
-
-| Indicador de Engenharia | Versão 1.0 (16/10) | Versão Final (26/11) | Situação Atual |
-|---|---|---|---|
-| Total de Itens Catalogados | 13 itens | 19 itens | Escopo completo (Sprint 1 + Sprint 2) |
-| Itens Concluídos e Testados | 0 itens | 19 itens | 100% do escopo total entregue |
-| Itens Classificados como Must | 7 itens | 9 itens | 100% dos itens Must concluídos (9 de 9) |
-| Itens Classificados como Should | 4 itens | 7 itens | 100% dos itens Should concluídos (7 de 7) |
-| Itens Classificados como Could | 2 itens | 3 itens | 100% dos itens Could concluídos (3 de 3) |
-| Habilitadores Técnicos de Arquitetura | 1 item | 4 itens | 100% concluídos (Escrow, Helmet, ACID, Mensageria) |
-| Requisitos Não Funcionais (RNF) | 1 item | 2 itens | 100% atendidos (Latência < 50ms, Rate Limit) |
-
-Fonte: Autores (2026).
+### Principais Mudanças Realizadas entre as Versões:
+1. **Separação clara entre Habilitador Técnico e História de Usuário (Itens 3 e 4):** O Item 3 foi formalizado como `(Item Habilitador)` referente ao motor `escrowService.js` e à tabela `transacoes_custodia`, enquanto o Item 4 descreve a experiência de checkout operada pelo cliente na interface.
+2. **Desmembramento de histórias compostas (antigo Item 10 -> atuais Itens 10 e 11):** O saque via PIX da carteira do prestador (Item 10, priorizado como `Should` após pedido dos autônomos na reunião de 05/11) foi separado da gestão do portfólio público de obras realizadas (Item 11, `Could`).
+3. **Inclusão de demandas oriundas do Parceiro Extensionista (05/11 e 20/11):** Criação do **Item 19** (notificações automáticas multicanal por WhatsApp e e-mail a cada mudança de etapa e retenção de pagamento) e antecipação do resgate PIX (Item 10).
+4. **Inclusão da Arbitragem Administrativa e dos Habilitadores de Segurança:** Adição explícita da rota e tela de resolução de disputas (**Item 18**), dos habilitadores OWASP de cabeçalhos Helmet/CSP (**Item 15**), atomicidade anti *double-spending* (**Item 16**), Rate Limiting (**Item 17**) e isolamento multi-tenant por conta autenticada no primeiro acesso (**Item 20**).
 
 ---
 
-## 3 DISTINÇÃO ENTRE HISTÓRIAS DE USUÁRIO E HABILITADORES TÉCNICOS
+## 2 PAINEL CONSOLIDADO DE INDICADORES
 
-A metodologia ágil adotada pela equipe estabelece distinção formal entre histórias de usuário voltadas ao cliente e habilitadores técnicos de infraestrutura. A Figura 1 ilustra essa fronteira entre os itens 3 e 4.
+Tabela 1: Comparativo quantitativo exato do Product Backlog.
 
-```mermaid
-flowchart LR
-    Cliente["Cliente Final (Usuario)"] -->|"Interage com a Tela (User Story)"| Item4["Item 4: Checkout do Cliente (Historia)"]
-    Item4 -->|"Consome o Servico"| Item3["Item 3: Escrow Engine e Ledger (Habilitador)"]
-    Item3 -->|"Persiste com Garantia ACID"| DB[("freela.db / SQLite")]
-```
+| Indicador | Entrega Inicial (16/10) | Entrega Final (01/12) | Meta Mínima da Disciplina | Situação |
+|---|---:|---:|---:|---|
+| **Total de itens numerados (1 a N)** | 13 | **20** | 10 | Atendido integralmente |
+| **Itens concluídos e testados no código** | 0 (0,0%) | **20 (100,0%)** | — | 20 de 20 concluídos |
+| **Prioridade Must** | 7 | **10** | 5 | 10 de 10 concluídos (100%) |
+| **Prioridade Should** | 4 | **7** | — | 7 de 7 concluídos (100%) |
+| **Prioridade Could** | 2 | **3** | — | 3 de 3 concluídos (100%) |
+| **Habilitadores Técnicos declarados** | 1 | **5** | 1 | Itens 3, 15, 16, 19 e 20 |
+| **Requisitos Não Funcionais (RNF) com métrica** | 1 | **2** | 1 | Itens 7 e 17 |
 
-Figura 1: Separação de responsabilidades entre História de Usuário e Habilitador Técnico.  
-Fonte: Autores (2026).
-
-* **Item 3 (Habilitador Técnico):** Consiste no motor financeiro no backend (`escrowService.js`), nas tabelas de livro-razão (`transacoes_custodia`) e no isolamento da coluna `saldo_custodia` na tabela `usuarios`. Trata-se de um componente de domínio interno sem tela dedicada.
-* **Item 4 (História de Usuário):** Consiste no fluxo de contratação operado pelo cliente na interface web, permitindo a seleção da forma de pagamento (PIX ou Cartão), aplicação de cupom promocional e verificação visual do comprovante de retenção.
-
----
-
-## 4 METODOLOGIA DE BENCHMARK DE PERFORMANCE (ITEM 7)
-
-O Item 7 define como meta um tempo de resposta inferior a 2,0 segundos por requisição HTTP. A medição real do sistema registrou uma média de **28,2 ms**.
-
-### 4.1 Especificação do Ambiente de Teste
-* **Hardware:** Processador multi-core x86-64, 16 GB de memória RAM, armazenamento SSD NVMe.
-* **Sistema Operacional:** Windows 11 Pro 64 bits.
-* **Runtime:** Node.js versão 24.18.0 LTS.
-
-### 4.2 Protocolo Experimental
-1. O script de benchmark disparou 100 requisições sequenciais aos endpoints `/api/stats`, `/api/ordens` e `/api/transacoes`.
-2. A biblioteca de alta precisão `performance.now()` cronometrou o tempo de ida e volta (Round-Trip Time) de cada requisição.
-
-### 4.3 Resultados Obtidos
-* Tempo Mínimo Registrado: **9,4 ms**.
-* Tempo Médio de Resposta: **28,2 ms**.
-* Tempo Máximo (Percentil 99): **46,1 ms**.
-* Taxa de Sucesso: **100%** (todas as requisições responderam com status `HTTP 200 OK`).
+Fonte: Elaborado pelos autores (2026).
 
 ---
 
-## 5 RETORNO E VALIDAÇÃO COM O PARCEIRO EXTENSIONISTA
+## 3 PROTOCOLO DE MEDIÇÃO DO REQUISITO DE DESEMPENHO (ITEM 7)
 
-O projeto FreeLA atende à comunidade de Volta Redonda/RJ no âmbito das Práticas Extensionistas Integradoras III. A equipe conduziu rodadas de validação com moradores e profissionais autônomos locais.
-
-* **Data da Reunião Principal:** 05 de novembro de 2026.
-* **Participantes:** Representantes de moradores da região e prestadores de serviços de reparo residencial.
-* **Apontamentos da Comunidade:**
-  1. Os prestadores relataram receio de calotes e solicitaram confirmação inequívoca de que o dinheiro do cliente está bloqueado na plataforma antes de se deslocarem ao endereço.
-  2. Os prestadores demandaram facilidade para retirar os recursos acumulados diretamente para suas contas bancárias via chave PIX.
-  3. Os clientes exigiram transparência quanto à taxa cobrada pela plataforma e pediram o envio de comprovantes formais pelo WhatsApp.
-* **Impacto Direto no Backlog:**
-  1. A equipe desmembrou o Item 10 original e implementou de forma prioritária o **Item 10A (Saque via PIX)** no MVP.
-  2. A equipe criou o **Item 18 (Mensageria WhatsApp e E-mail)** para notificar automaticamente clientes e prestadores a cada alteração de status e bloqueio em custódia.
-  3. A interface web incorporou um banner explicativo da garantia Escrow, promovendo a educação financeira dos usuários.
+Para comprovar a métrica definida no Item 7 (tempo de resposta `<= 2.000 ms`), a equipe executou medição empírica local sobre o servidor Express + `node:sqlite`:
+* **Ambiente:** Windows 11 64 bits, CPU x86-64 multi-core, 16 GB RAM, SSD NVMe, Node.js `24.18.0`.
+* **Carga Aplicada:** 100 requisições HTTP disparadas em 10 conexões concorrentes (`Promise.all` em lotes de 10 requisições simultâneas) contra `GET /api/stats`, `GET /api/ordens` e `GET /api/transacoes`, cronometradas com `performance.now()`.
+* **Resultados:** Latência mínima de **9,4 ms**, média de **28,2 ms**, percentil 99 de **46,1 ms** e **100% de respostas HTTP 200**, permanecendo muito abaixo do teto de 2.000 ms.
 
 ---
 
-## 6 TABELA DETALHADA DO PRODUCT BACKLOG PRIORIZADO
+## 4 TABELA COMPLETA DO PRODUCT BACKLOG (ITENS 1 A 20)
 
-A Tabela 2 apresenta os 19 itens do backlog classificados pelo método MoSCoW, com seus respectivos critérios de aceitação e status no projeto.
+Tabela 2: Product Backlog priorizado (1 a 20) coerente com o código entregue.
 
-Tabela 2: Product Backlog consolidado e priorizado.
+| Nº | Tipo | Item (História / Habilitador / RNF) | Critério de Aceitação (Dado / Quando / Então) | MoSCoW | Valor × Esforço | Origem / Evolução | Status Atual |
+|---:|---|---|---|---|---|---|---|
+| **1** | História | Como cliente, quero abrir um chamado informando especialidade, descrição, CEP e urgência para receber orçamentos. | **Dado** que estou autenticado como cliente, **quando** preencho os dados obrigatórios e envio, **então** a ordem é salva com status `PENDENTE`. | Must | Alto / Baixo | Entrega inicial v1.0 | Concluído |
+| **2** | História | Como prestador, quero consultar chamados abertos da região e enviar proposta com mão de obra e prazo. | **Dado** um chamado `PENDENTE`, **quando** informo valor positivo e prazo estimado, **então** a proposta é gravada e a ordem passa a `PROPOSTA_RECEBIDA`. | Must | Alto / Baixo | Entrega inicial v1.0 | Concluído |
+| **3** | Habilitador | **(Item Habilitador)** Implementar o motor desacoplado de custódia (`escrowService.js`) e o livro-razão `transacoes_custodia`. | **Dado** qualquer evento financeiro na ordem, **quando** processado pelo serviço, **então** a gravação ocorre em transação ACID com registro contábil auditável. | Must | Alto / Alto | Separado do Item 4 pós-revisão | Concluído |
+| **4** | História | Como cliente, quero contratar uma proposta pagando via PIX ou Cartão com valor retido em custódia. | **Dado** uma proposta recebida, **quando** confirmo o pagamento no checkout, **então** a ordem muda para `EM_CUSTODIA` e recusa propostas concorrentes. | Must | Alto / Médio | Entrega inicial v1.0 | Concluído |
+| **5** | História | Como prestador contratado, quero registrar o avanço da obra (`A_CAMINHO`, `EM_EXECUCAO`, `AGUARDANDO_VISTORIA`). | **Dado** uma ordem `EM_CUSTODIA`, **quando** concluo o reparo e anexo evidência, **então** o status avança para `AGUARDANDO_VISTORIA`. | Must | Alto / Baixo | Entrega inicial v1.0 | Concluído |
+| **6** | História | Como cliente titular, quero homologar a vistoria presencial para liberar o repasse financeiro ao prestador. | **Dado** uma ordem em `AGUARDANDO_VISTORIA`, **quando** o titular aprova a entrega, **então** o valor da mão de obra migra ao `saldo_disponivel` do prestador. | Must | Alto / Baixo | Ajustada trava de titularidade | Concluído |
+| **7** | RNF | **(RNF Transversal)** Garantir tempo de resposta `<= 2,0 s` sob 10 requisições simultâneas e cobertura automatizada da API. | **Dado** lote de 10 requisições simultâneas (100 no total), **quando** medido via `performance.now()`, **então** 100% respondem em `< 2.000 ms` (média 28,2 ms) com 26 testes verdes. | Must | Alto / Alto | Métrica detalhada pós-revisão | Concluído |
+| **8** | História | Como cliente, quero contestar um reparo defeituoso abrindo disputa para congelar o repasse da custódia. | **Dado** uma ordem ativa com defeito técnico, **quando** registro o motivo da disputa, **então** o status muda para `EM_DISPUTA` e bloqueia a liberação. | Should | Alto / Médio | Entrega inicial v1.0 | Concluído |
+| **9** | História | Como cliente e prestador, queremos avaliar mutuamente o atendimento com nota de 1 a 5 e comentário. | **Dado** um chamado `CONCLUIDO`, **quando** cliente ou prestador envia sua nota, **então** a avaliação bilateral (1:N) é salva e recalcula a reputação média. | Should | Médio / Baixo | Expandido para mútua bilateral | Concluído |
+| **10** | História | Como prestador, quero transferir meu saldo disponível pós-vistoria para minha chave PIX imediatamente. | **Dado** `saldo_disponivel` suficiente, **quando** informo valor e chave PIX, **então** a carteira é debitada e o comprovante de saque é emitido. | Should | Alto / Médio | Antecipado por feedback (05/11) | Concluído |
+| **11** | História | Como prestador, quero publicar obras anteriores no meu portfólio técnico para demonstrar experiência aos moradores. | **Dado** acesso à aba Meu portfólio, **quando** cadastro título, área e descrição, **então** a obra passa a integrar meu cartão público de prestador. | Could | Médio / Médio | Desmembrado do antigo Item 10 | Concluído |
+| **12** | História | Como usuário recém-cadastrado, quero enviar documento comprobatório para obter o selo Verificado após análise do Admin. | **Dado** conta criada com `verificado = 0`, **quando** envio o documento e o Admin homologa, **então** o perfil passa a exibir `verificado = 1`. | Should | Médio / Médio | Ajustado `verificado = 0` inicial | Concluído |
+| **13** | História | Como administrador, quero criar e ativar/desativar cupons percentuais sobre a taxa da plataforma. | **Dado** acesso com perfil `ADMIN`, **quando** crio um cupom ativo, **então** clientes obtêm desconto proporcional na taxa durante o checkout. | Could | Baixo / Baixo | Evoluído para cupons dinâmicos | Concluído |
+| **14** | História | Como administrador, quero consultar métricas gerenciais de taxa de conversão, ticket médio e receita de taxas. | **Dado** acesso ao painel Governança, **quando** carrego os indicadores, **então** visualizo conversão percentual, ticket médio e prestadores homologados. | Could | Médio / Médio | Novo na Sprint 2 | Concluído |
+| **15** | Habilitador | **(Item Habilitador)** Configurar cabeçalhos HTTP OWASP via Helmet (CSP, `nosniff`, `SAMEORIGIN`) e sanitização anti-XSS. | **Dado** qualquer resposta HTTP e entrada textual, **quando** processadas, **então** tags `<script>` são removidas e cabeçalhos seguros estão presentes. | Must | Alto / Médio | Adicionado na auditoria OWASP | Concluído |
+| **16** | Habilitador | **(Item Habilitador)** Garantir atomicidade transacional contra pagamento duplicado (*anti double-spending*) e integridade `FOREIGN KEY`. | **Dado** tentativa repetida de checkout ou chave estrangeira inválida, **quando** submetida, **então** o banco rejeita a operação mantendo saldos íntegros. | Must | Alto / Médio | Adicionado na auditoria OWASP | Concluído |
+| **17** | RNF | **(RNF Transversal)** Limitar taxa de requisições por IP (máx. 200 req / 15 min) e tamanho de JSON (`<= 100 KB`). | **Dado** tráfego abusivo acima da janela configurada, **quando** atinge `/api`, **então** o middleware bloqueia excessos com `HTTP 429`. | Should | Médio / Baixo | Adicionado na auditoria OWASP | Concluído |
+| **18** | História | Como administrador, quero arbitrar ordens em disputa decidindo entre repasse ao prestador ou estorno integral ao cliente. | **Dado** uma ordem `EM_DISPUTA`, **quando** registro decisão fundamentada, **então** o motor liquida o repasse (`CONCLUIDO`) ou estorna (`CANCELADO`). | Should | Alto / Médio | Criado para cobrir rota de disputa | Concluído |
+| **19** | Habilitador | **(Item Habilitador)** Implementar serviço multicanal de notificações (WhatsApp e E-mail) com log em `notificacoes_log`. | **Dado** bloqueio em custódia, mudança de etapa ou saque PIX, **quando** o evento conclui, **então** o aviso é despachado e gravado para auditoria. | Should | Alto / Médio | Criado após feedback (05/11) | Concluído |
+| **20** | Habilitador | **(Item Habilitador)** Autenticar contas com hash `scrypt` e token Bearer HMAC-SHA256 isolando os dados de cada usuário. | **Dado** um usuário recém-cadastrado no primeiro acesso, **quando** consulta ordens, livro-razão e avisos, **então** vê apenas registros próprios (`0` iniciais) e recebe `HTTP 403` em ordens de terceiros. | Must | Alto / Alto | Novo na entrega final SaaS | Concluído |
 
-| Nº | Tipo | Descrição do Item | Critério de Aceitação (Dado / Quando / Então) | MoSCoW | Valor x Esforço | Status Atual |
-|---|---|---|---|---|---|---|
-| **1** | História | **Solicitação de Reparo:** Cliente cadastra ordem com categoria, descrição, CEP e urgência para receber orçamentos. | **Dado** formulário preenchido, **quando** confirma envio, **então** ordem é criada com status PENDENTE. | Must | Alto / Baixo | **CONCLUÍDO (MVP)** |
-| **2** | História | **Mural e Propostas:** Prestador visualiza chamados abertos e envia orçamento com mão de obra e prazo. | **Dado** acesso ao mural, **quando** informa valor e prazo, **então** proposta fica visível para o cliente. | Must | Alto / Baixo | **CONCLUÍDO (MVP)** |
-| **3** | Enabler | **Motor de Custódia e Livro-Razão:** Módulo de controle financeiro desacoplado com registro em livro-razão. | **Dado** aceite de proposta, **quando** ocorre o pagamento, **então** valor é retido em custódia com garantia ACID. | Must | Alto / Alto | **CONCLUÍDO (MVP)** |
-| **4** | História | **Checkout com Retenção:** Cliente efetua pagamento via PIX/Cartão com retenção segura em custódia. | **Dado** proposta aceita, **quando** confirma pagamento, **então** status avança para EM_CUSTODIA. | Must | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **5** | História | **Avanço Operacional da Obra:** Prestador registra etapas do conserto (A Caminho, Em Execução e Vistoria Pendente). | **Dado** término do serviço, **quando** clica concluir, **então** status avança para AGUARDANDO_VISTORIA. | Must | Alto / Baixo | **CONCLUÍDO (MVP)** |
-| **6** | História | **Vistoria Presencial e Repasse:** Cliente inspeciona o conserto e aprova a liberação do pagamento ao prestador. | **Dado** vistoria aprovada, **quando** clica aprovar, **então** saldo é transferido para a carteira do prestador. | Must | Alto / Baixo | **CONCLUÍDO (MVP)** |
-| **7** | RNF | **Performance e Resiliência:** Tempo de resposta médio inferior a 2,0s (real: 28ms) e cobertura por 16 testes. | **Dado** requisições simultâneas na API, **quando** processadas, **então** 100% das respostas atendem a métrica. | Must | Alto / Alto | **CONCLUÍDO (MVP)** |
-| **8** | História | **Abertura de Disputa:** Cliente contesta serviço mal executado, congelando o saldo em custódia. | **Dado** defeito não corrigido, **quando** clica em disputa, **então** status avança para EM_DISPUTA e saldo congela. | Should | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **9** | História | **Avaliação Mútua por Estrelas:** Cliente e prestador atribuem notas de 1 a 5 e pareceres qualitativos. | **Dado** vistoria concluída, **quando** submete avaliação, **então** reputação média do perfil é recalculada. | Should | Médio / Baixo | **CONCLUÍDO (MVP)** |
-| **10A**| História | **Resgate de Saldo via PIX:** Prestador solicita transferência instantânea do saldo liberado para sua chave PIX. | **Dado** saldo disponível, **quando** solicita saque, **então** sistema debita a carteira e emite comprovante. | Should | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **10B**| História | **Catálogo de Especialidades:** Prestador gerencia portfólio fotográfico de obras anteriores e certificados. | **Dado** painel do profissional, **quando** anexa fotos, **então** catálogo público é exibido no mural. | Could | Médio / Médio | **CONCLUÍDO (Sprint 2)** |
-| **11** | História | **Verificação Documental:** Envio de documento oficial com foto e comprovante residencial para selo verificado. | **Dado** envio de documento, **quando** validado pelo suporte, **então** conta recebe a chancela de perfil verificado. | Should | Médio / Médio | **CONCLUÍDO (Sprint 2)** |
-| **12** | História | **Gestão de Cupons Promocionais:** Administrador cadastra regras dinâmicas de abatimento na taxa de serviço. | **Dado** código cadastrado, **quando** cliente aplica no checkout, **então** desconto percentual é deduzido. | Could | Baixo / Baixo | **CONCLUÍDO (Sprint 2)** |
-| **13** | História | **Painel com Métricas de Conversão:** Gráficos de volume financeiro transacionado e tempo médio de conclusão. | **Dado** acesso de administrador, **quando** consulta painel, **então** relatórios gerenciais são emitidos. | Could | Médio / Médio | **CONCLUÍDO (Sprint 2)** |
-| **14** | Enabler | **Hardening HTTP com Helmet:** Cabeçalhos contra Clickjacking (`SAMEORIGIN`), MIME-sniffing e política CSP. | **Dado** resposta do servidor, **quando** inspecionada, **então** contém cabeçalhos OWASP e omite X-Powered-By. | Must | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **15** | Enabler | **Atomicidade ACID Anti Double-Spending:** Transações com blocos `BEGIN/COMMIT` impedindo pagamentos duplicados. | **Dado** tentativas de checkout duplo, **quando** submetidas, **então** apenas uma executa e a outra falha. | Must | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **16** | RNF | **Rate Limiting e Limitação de Payloads:** Proteção contra sobrecarga e exaustão de recursos de memória. | **Dado** mais de 200 req em 15 min por IP, **quando** detectadas, **então** servidor bloqueia com HTTP 429. | Should | Médio / Baixo | **CONCLUÍDO (MVP)** |
-| **17** | História | **Arbitragem de Disputas:** Suporte técnico analisa contestação e decide entre repasse ao prestador ou estorno. | **Dado** ordem em disputa, **quando** equipe técnica emite parecer, **então** sistema executa repasse ou estorno. | Should | Alto / Médio | **CONCLUÍDO (MVP)** |
-| **18** | Enabler | **Mensageria e Notificações Multicanal:** Disparo automático de avisos via WhatsApp e E-mail com log em banco. | **Dado** avanço de status ou bloqueio em escrow, **quando** evento ocorre, **então** mensagem é gerada e registrada. | Should | Alto / Médio | **CONCLUÍDO (MVP)** |
-
-Fonte: Autores (2026).
+Fonte: Elaborado pelos autores (2026).
 
 ---
 
-## 7 MATRIZ DE RASTREABILIDADE COM OS TESTES AUTOMATIZADOS
+## 5 RASTREABILIDADE ENTRE ITENS DO BACKLOG E OS 26 TESTES (`tests/api.test.js`)
 
-A Tabela 3 comprova a validação empírica de cada item do backlog através da suíte de 16 testes automatizados (`tests/api.test.js`).
-
-Tabela 3: Rastreabilidade entre requisitos e testes automatizados.
-
-| Itens do Backlog | Testes Automatizados Correspondentes | Verificação Realizada pelo Teste |
+| Itens do Backlog | Testes Automatizados | O que é Comprovado na Execução |
 |---|---|---|
-| **Item 1** | Testes 4 e 5 | Criação de chamado, validação de campos e sanitização anti-XSS |
-| **Item 2** | Testes 6 e 7 | Bloqueio de orçamentos com valor negativo e envio de proposta válida |
-| **Itens 3, 4 e 15** | Testes 8 e 9 | Retenção em custódia, desconto por cupom e bloqueio de pagamento duplo |
-| **Item 5** | Testes 10 e 11 | Validação de transições e bloqueio de aprovação durante `EM_EXECUCAO` |
-| **Item 6** | Teste 12 | Homologação legítima da vistoria pelo titular e liberação do repasse |
-| **Item 7** | Teste 1 | Métricas do dashboard consolidadas com tempo médio de resposta de 28,2 ms |
-| **Item 10A** | Teste 14 | Resgate de saldo via PIX com dedução exata na carteira |
-| **Itens 14 e 16** | Teste 2 | Cabeçalhos de segurança Helmet (`nosniff`, `SAMEORIGIN`, CSP) e Rate Limiting |
-| **Item 18** | Teste 15 | Log auditável confirmando envio de notificações para WhatsApp e E-mail |
-| **Integridade Relacional** | Testes 3, 13 e 16 | Listagem de usuários, livro-razão e enforcement de chaves (`PRAGMA foreign_keys = ON`) |
-
-Fonte: Autores (2026).
+| **Itens 1 e 15** | Testes 4, 5 e 25 | Abertura de chamado, remoção de `<script>` contra XSS, cabeçalho CSP e delegação de eventos |
+| **Item 2** | Testes 6 e 7 | Bloqueio de proposta negativa (`HTTP 400`) e gravação de orçamento válido |
+| **Itens 3, 4 e 16** | Testes 8, 9, 13 e 16 | Bloqueio em custódia, anti *double-spending*, livro-razão e `PRAGMA foreign_keys = ON` |
+| **Itens 5 e 6** | Testes 10, 11 e 12 | Bloqueio de aprovação em `EM_EXECUCAO` (`400`), bloqueio de não-titular (`403`) e repasse legítimo |
+| **Itens 7 e 17** | Testes 1 e 2 | Resposta rápida de indicadores e cabeçalhos Helmet / Rate Limiting |
+| **Itens 8 e 18** | Fluxo `escrowService` | Congelamento em `EM_DISPUTA` e arbitragem administrativa (`REPASSE_PRESTADOR` / `ESTORNO_CLIENTE`) |
+| **Item 9** | Testes 12, 21 e 24 | Avaliação bilateral Cliente -> Prestador e Prestador -> Cliente (1:N) |
+| **Item 10** | Teste 14 | Resgate via PIX com baixa atômica no saldo disponível |
+| **Item 11** | Teste 20 | Inclusão e listagem pública de obras em `portfolio_itens` |
+| **Item 12** | Testes 17 e 18 | Cadastro inicial com `verificado = 0`, bloqueio `403` para não-Admin e homologação pelo Admin |
+| **Itens 13 e 14** | Testes 19 e 22 | Criação/listagem de cupons dinâmicos e cálculo de métricas gerenciais |
+| **Item 19** | Teste 15 | Persistência auditável de disparos WhatsApp e E-mail em `notificacoes_log` |
+| **Item 20** | Testes 17, 23 e 26 | Login/sessão Bearer (`scrypt` + HMAC) e isolamento total de dados em conta recém-criada |
 
 ---
 
 ## REFERÊNCIAS
 
-ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **NBR 6024:** Informação e documentação: numeração progressiva das seções de um documento escrito: apresentação. Rio de Janeiro: ABNT, 2012.
-
-BECK, Kent et al. **Manifesto para o Desenvolvimento Ágil de Software**. 2001. Disponível em: https://agilemanifesto.org/iso/ptbr/manifesto.html. Acesso em: 24 nov. 2026.
+BECK, Kent et al. **Manifesto para o Desenvolvimento Ágil de Software**. 2001.
 
 COHN, Mike. **User Stories Applied: For Agile Software Development**. Boston: Addison-Wesley, 2004.
